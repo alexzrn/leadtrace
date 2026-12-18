@@ -5,3 +5,18 @@ curl --retry 15 --retry-delay 2 --retry-all-errors -fsS "$url" >/dev/null
 curl -fsS -H 'X-LeadTrace: 1' -F site=@examples/site.csv -F crm=@examples/crm.csv "$url" |
   jq -e '.demo == false and (.report.data | (map(.Total)|add)==320 and (map(.Lost)|add)==29 and (map(.Income)|add)==2525800)'
 curl -fsS -H 'X-LeadTrace: 1' -d '' "$url?demo=1" | jq -e '.demo'
+post() {
+  curl -fsS -H 'X-LeadTrace: 1' "$@"
+}
+post -F file=@examples/site-mapped.csv "$url?preview=1" |
+  jq -e '.Separator==";" and (.Rows|length)==3'
+result=$(post -F site=@examples/site-mapped.csv -F crm=@examples/crm-mapped.csv \
+  -F siteID=Код -F crmID=Код -F siteValue=Источник -F crmValue=Сумма \
+  -F siteTime=Дата -F crmTime=Дата -F zone=Asia/Bangkok -F project=CI "$url")
+batch=$(jq -er '.current.Batch' <<<"$result")
+curl -fsS "$url?batch=$batch" | jq -e '
+  .current.Options.Project=="CI" and (.report.data |
+    (map(.Income)|add)==1000 and (map(.Total)|add)==4 and
+    ([.[].Issues[][1]]|sort)==["duplicate","extra","late","missing"])'
+post -d '' "$url?delete=1&batch=$batch" | jq -e --arg id "$batch" 'all(.history[];.Batch!=$id)'
+test "$(curl -s -o /dev/null -w '%{http_code}' "$url?batch=$batch")" = 404

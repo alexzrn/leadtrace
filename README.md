@@ -14,16 +14,27 @@ docker compose up -d --build
 
 Open [localhost:3100](http://127.0.0.1:3100). The first visit loads 320 synthetic submissions, 291 matches and 29 unmatched IDs. Use **Импорт CSV** with [site.csv](examples/site.csv) and [crm.csv](examples/crm.csv). Click a channel to inspect its unmatched IDs. **Скачать расхождения** exports the filtered list.
 
-Both inputs use UTF-8 and comma delimiters. Header names and order are exact. Limit each file to 10,000 records and the combined request to 4 MiB.
+## Import and reconciliation
 
-| Input | Header | Contract |
+Choose two UTF-8 files. Comma, semicolon and tab are supported. The preview shows the first three records. Map the ID and channel for the site, ID and whole RUB amount (0–10 billion) for the CRM. Optionally map creation times. Header names must be unique. Limit each file to 128 columns and 10,000 records and the combined request to 4 MiB.
+
+Try [site-mapped.csv](examples/site-mapped.csv) and [crm-mapped.csv](examples/crm-mapped.csv). Map Код as the ID, Источник as channel, Сумма as revenue and Дата as both timestamps. With a 60-minute threshold expect four site IDs, two unambiguous matches, ₽1,000 revenue and four exceptions, one of each kind.
+
+| Status | Rule | Revenue |
 | --- | --- | --- |
-| Site | id,channel | Unique submission ID and one source label |
-| CRM | id,revenue | Subset of site IDs, one row per lead, whole RUB from 0 to 10 billion |
+| Дубликат | ID repeated on either side, takes precedence | Excluded |
+| Нет в CRM | One site row, no CRM row | Excluded |
+| Только в CRM | One CRM row, no site row | Excluded |
+| Задержка | Unique match with CRM creation strictly later than the threshold after site creation | Included |
+| Normal match | Other unique matches, including zero revenue | Included |
 
-IDs are case-sensitive after trimming whitespace. Zero revenue counts as a match. The unmatched rate divides unmatched site IDs by all site IDs in the selected channel. Revenue sums CRM amounts. Paid leads count positive amounts. Missing IDs may reflect export scope or delayed synchronization. No lost revenue is inferred.
+IDs are case-sensitive after trimming whitespace. Repeated IDs use the earliest dated row or first row if undated for grouping. The denominator is unique site IDs. Paid leads count positive amounts on unique matches. Missing records may reflect export scope or delayed synchronization. No lost revenue is inferred.
 
-**Local demo only.** No accounts or tenant isolation. Use synthetic or pseudonymous IDs. All visitors see the latest import. Returning to demo creates a new batch. Earlier records persist. See [security](SECURITY.md).
+Use RFC3339, YYYY-MM-DD HH:MM or DD.MM.YYYY HH:MM with optional seconds. The project time zone controls timestamps without an offset and inclusive calendar boundaries. The site date determines inclusion for paired records, even when the CRM record arrives after the period. CRM-only records use their own date when available and remain visible without it. Delays require both timestamps. Exported timestamps are UTC.
+
+Select an earlier report using the history menu. Reimporting produces a new snapshot with the same metrics. Deletion removes the selected batch from ClickHouse and its PostgreSQL metadata. An empty history automatically loads the demo.
+
+**Local demo only.** No accounts or tenant isolation. Use synthetic or pseudonymous IDs. All visitors can access all imports. Returning to demo creates a new batch. Earlier records persist. See [security](SECURITY.md).
 
 Stop with `docker compose down`. Removing volumes with `docker compose down -v` permanently erases both local databases.
 

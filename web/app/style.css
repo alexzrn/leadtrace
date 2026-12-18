@@ -264,3 +264,72 @@ p {
     font-size: 12px;
   }
 }
+.history {
+  margin-bottom: 18px;
+}
+.history select {
+  max-width: min(100%, 360px);
+}
+.history button {
+  font-size: 12px;
+  color: #9d3414;
+}
+dialog {
+  width: min(780px, 96%);
+}
+fieldset {
+  min-width: 0;
+  border: 1px solid #dae3eb;
+  border-radius: 12px;
+  margin: 16px 0;
+  padding: 12px;
+}
+legend {
+  font-weight: 650;
+}
+.mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+}
+.mapping label {
+  margin: 8px 0;
+  min-width: 0;
+  font-size: 13px;
+}
+.mapping input,
+.mapping select {
+  width: 100%;
+  display: block;
+  margin: 6px 0 0;
+  padding: 9px;
+  background: #fff;
+  border: 1px solid #dce3e8;
+  border-radius: 8px;
+  font: 14px system-ui;
+}
+fieldset input {
+  margin: 0;
+  max-width: 100%;
+}
+fieldset table {
+  font-size: 12px;
+}
+fieldset td,
+fieldset th {
+  padding: 6px;
+}
+form:has(fieldset:not(:has(table))) .primary {
+  display: none;
+}
+@media (max-width: 600px) {
+  nav {
+    height: auto;
+    min-height: 66px;
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  dialog {
+    padding: 14px;
+  }
+}
