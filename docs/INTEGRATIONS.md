@@ -23,11 +23,13 @@ Maximum request size is 8 KiB. Provide Content-Length, a nonempty ID and channel
 
 ## Reconciliation
 
-Open **Интеграции** for manual runs, recent jobs and errors. The scheduler starts a full scan when eligible submissions exist and no job has started in the last 15 minutes. Automatic runs exclude submissions received in the last minute. Manual runs bypass the grace period. Page size is 250. A PostgreSQL job stores the next page and staged mappings in the same transaction. Temporary failures retry the same page after 15, 30, 60 and 120 seconds, respecting a longer Retry-After. Authentication errors stop the job. A later scheduled run starts from page one.
+Open **Интеграции** for manual runs, recent jobs and errors. The scheduler starts a full scan when eligible submissions exist and no job has started in the configured interval (15 minutes by default). Automatic runs exclude submissions received in the last minute. Manual runs bypass the grace period. Page size is 250. A PostgreSQL job stores the next page and staged mappings in the same transaction. Temporary failures retry the same page after 15, 30, 60 and 120 seconds, respecting a longer Retry-After. Authentication errors stop the job. A later scheduled run starts from page one.
 
 Only submitted IDs are in scope. A second deal with the same submission ID is a duplicate. A match over 60 minutes after submission is late. No payments or revenue are inferred. Incomplete scans, missing field mappings, more than 40 pages or more than 10,000 submissions stop publication. No external notifications are sent.
 
 Reports are snapshots. Open a completed job or use **История** to see a new report. Deleting a report does not erase source submissions. Jobs, submissions and reports have no automatic expiration. API pagination is not a transactional snapshot of a changing CRM. A crash between ClickHouse and PostgreSQL commits can leave orphaned rows.
+
+See [Connector catalog](CONNECTORS.md) for Bitrix24 and additional inbound adapters.
 
 ## Local verification
 

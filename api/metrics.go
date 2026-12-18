@@ -172,12 +172,12 @@ func (s server) metrics(w http.ResponseWriter, r *http.Request) {
 		counter = &visits.Int64
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"rows": out, "metrika": counter, "demo": demo, "directReady": directReady(), "metrikaReady": metrikaReady()})
+	json.NewEncoder(w).Encode(map[string]any{"rows": out, "metrika": counter, "demo": demo, "vkReady": vkReady(), "directReady": directReady(), "metrikaReady": metrikaReady()})
 }
 
 // Temporary tables shadow live data for this transaction only. Both modes use the same query.
 func sample(ctx context.Context, tx *sql.Tx, p window) error {
-	for _, table := range []string{"visits", "submissions", "spend", "payments", "metrika"} {
+	for _, table := range []string{"visits", "submissions", "spend", "vk_spend", "payments", "metrika"} {
 		if _, e := tx.ExecContext(ctx, "create temp table "+table+" (like public."+table+" including all) on commit drop"); e != nil {
 			return e
 		}

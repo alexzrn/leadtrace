@@ -25,6 +25,9 @@ WITH relevant AS (
  UNION ALL
  SELECT day,'yandex',campaign,0,0,0,0,kopecks FROM spend
  WHERE day >= ($1::timestamptz AT TIME ZONE 'Europe/Moscow')::date AND day < ($2::timestamptz AT TIME ZONE 'Europe/Moscow')::date
+ UNION ALL
+ SELECT day,'vk',campaign,0,0,0,0,kopecks FROM vk_spend
+ WHERE day >= ($1::timestamptz AT TIME ZONE 'Europe/Moscow')::date AND day < ($2::timestamptz AT TIME ZONE 'Europe/Moscow')::date
 )
 SELECT day::text,source,campaign,sum(sessions),sum(leads),sum(sales),sum(income),sum(cost)
 FROM ledger GROUP BY day,source,campaign ORDER BY day,source,campaign

@@ -67,7 +67,8 @@ export default function Home() {
     [current, C] = useState<Audit>(),
     [kind, K] = useState("");
   const [view, V] = useState("Обзор");
-  const isAmo = current?.Options.Source === "amo";
+  const isCRM =
+    current?.Options.Source === "amo" || current?.Options.Source === "bitrix";
   const dialog = useRef<HTMLDialogElement>(null);
   async function load(form?: FormData, query = "") {
     B(true);
@@ -98,9 +99,21 @@ export default function Home() {
     }
   }
   useEffect(() => {
-    load().then(() => {
-      if (location.hash === "#analytics") V("Аналитика");
-    });
+    const navigate = () => {
+      V(
+        location.hash === "#integrations"
+          ? "Интеграции"
+          : location.hash === "#analytics"
+            ? "Аналитика"
+            : "Обзор",
+      );
+      T(false);
+      K("");
+      F("");
+    };
+    load().then(navigate);
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
   }, []);
   const channels = rows.filter((r) => !filter || filter === r.Channel);
   const sum = (k: "Total" | "Found" | "Lost" | "Income" | "Sales") =>
@@ -173,6 +186,17 @@ export default function Home() {
                   (view === "Обзор" && detail ? "Расхождения" : view) === title
                 }
                 onClick={() => {
+                  window.history.replaceState(
+                    null,
+                    "",
+                    location.pathname +
+                      location.search +
+                      (title === "Интеграции"
+                        ? "#integrations"
+                        : title === "Аналитика"
+                          ? "#analytics"
+                          : ""),
+                  );
                   V(title === "Расхождения" ? "Обзор" : title);
                   T(title === "Расхождения");
                   K("");
@@ -195,7 +219,7 @@ export default function Home() {
           })}
         </nav>
         <div className="sidefoot">
-          LeadTrace <span>v0.3</span>
+          LeadTrace <span>v0.4</span>
         </div>
       </aside>
       <main>
@@ -210,8 +234,14 @@ export default function Home() {
             </h1>
             {view === "Обзор" && current && (
               <div className="context">
-                <small>{demo ? "Демоданные" : isAmo ? "amoCRM" : "CSV"}</small>
-                {!demo && !isAmo && (
+                <small>
+                  {demo
+                    ? "Демоданные"
+                    : isCRM
+                      ? current?.Options.Project
+                      : "CSV"}
+                </small>
+                {!demo && !isCRM && (
                   <span>{opt?.Project || "Основной"} · </span>
                 )}
                 {new Date(current.Created).toLocaleString("ru-RU", {
@@ -221,7 +251,9 @@ export default function Home() {
               </div>
             )}
           </div>
-          {view === "Аналитика" ? (
+          {view === "Интеграции" ? (
+            <small>Каталог подключений</small>
+          ) : view === "Аналитика" ? (
             <small>Атрибуция · 30 дней</small>
           ) : (
             <button
@@ -241,7 +273,16 @@ export default function Home() {
         {view === "Аналитика" ? (
           <Analytics />
         ) : view === "Интеграции" ? (
-          <Connections open={(b) => load(undefined, "?batch=" + b)} />
+          <Connections
+            open={(b) => {
+              window.history.replaceState(
+                null,
+                "",
+                location.pathname + location.search,
+              );
+              load(undefined, "?batch=" + b);
+            }}
+          />
         ) : view === "История" ? (
           <div className="panel imports">
             <section>
@@ -304,12 +345,12 @@ export default function Home() {
                 ],
                 [Unplug, "Нет в CRM", fmt(lost), pct(lost, total) + " заявок"],
                 [
-                  isAmo ? Clock3 : Wallet,
-                  isAmo ? "С задержкой" : "Выручка",
-                  isAmo
+                  isCRM ? Clock3 : Wallet,
+                  isCRM ? "С задержкой" : "Выручка",
+                  isCRM
                     ? fmt(all.filter((v) => v.status === "late").length)
                     : fmt(sum("Income")) + " ₽",
-                  isAmo ? "Свыше 60 минут" : "С оплатой · " + fmt(sum("Sales")),
+                  isCRM ? "Свыше 60 минут" : "С оплатой · " + fmt(sum("Sales")),
                 ],
               ].map(([Icon, label, value, hint], i) => {
                 const I = Icon as typeof Inbox;
@@ -413,7 +454,7 @@ export default function Home() {
                           "В CRM",
                           "Нет в CRM",
                           "Доля без CRM",
-                          isAmo ? "Задержки" : "Выручка",
+                          isCRM ? "Задержки" : "Выручка",
                           "",
                         ].map((s) => (
                           <th key={s}>{s}</th>
@@ -457,7 +498,7 @@ export default function Home() {
                               {pct(r.Lost, r.Total)}
                             </td>
                             <td>
-                              {isAmo
+                              {isCRM
                                 ? r.Issues.filter((v) => v[1] === "late").length
                                 : fmt(r.Income) + " ₽"}
                             </td>
@@ -475,7 +516,7 @@ export default function Home() {
               )}
             </div>
             <footer>
-              {isAmo
+              {isCRM
                 ? "Сопоставление по ID заявки. Задержка — свыше 60 минут между заявкой и созданием сделки."
                 : "Дубли исключены из совпадений и выручки. Заявки с задержкой входят в совпадения. Записи только из CRM видны в расхождениях по всем каналам."}
             </footer>

@@ -120,47 +120,82 @@ func fetchYandex(ctx context.Context, provider, start, end string, client *http.
 func (s server) importYandex(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	provider := q.Get("source")
-	if _, e := dates(r); e != nil || !(provider == "direct" && directReady() || provider == "metrika" && metrikaReady()) {
+	if _, e := dates(r); e != nil || !(provider == "direct" && directReady() || provider == "metrika" && metrikaReady() || provider == "vk" && vkReady()) {
 		http.Error(w, "Проверьте период и настройки подключения", 400)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
 	a, b := q.Get("from"), q.Get("to")
-	data, e := fetchYandex(ctx, provider, a, b, yandexClient)
+	n, e := s.importRange(ctx, provider, a, b)
 	if e != nil {
 		http.Error(w, e.Error(), 502)
 		return
 	}
-	fail := func() { http.Error(w, "Не удалось сохранить данные", 503) }
+	json.NewEncoder(w).Encode(map[string]int{"count": n})
+}
+func (s server) importRange(ctx context.Context, provider, a, b string) (int, error) {
+	var data []daily
+	var e error
+	if provider == "vk" {
+		data, e = fetchVK(ctx, a, b, yandexClient)
+	} else {
+		data, e = fetchYandex(ctx, provider, a, b, yandexClient)
+	}
+	if e != nil {
+		return 0, e
+	}
+	failure := fmt.Errorf("Не удалось сохранить данные")
 	tx, e := s.db.BeginTx(ctx, nil)
 	if e != nil {
-		fail()
-		return
+		return 0, failure
 	}
 	defer tx.Rollback()
-	table := "spend"
-	if provider == "metrika" {
-		table = "metrika"
+	table := map[string]string{"metrika": "metrika", "vk": "vk_spend", "direct": "spend"}[provider]
+	if table == "" {
+		return 0, failure
 	}
 	if _, e = tx.ExecContext(ctx, "delete from "+table+" where day between $1 and $2", a, b); e != nil {
-		fail()
-		return
+		return 0, failure
 	}
 	for _, d := range data {
-		if provider == "direct" {
-			_, e = tx.ExecContext(ctx, "insert into spend values($1,$2,$3)", d.day, d.campaign, d.value)
-		} else {
+		if provider == "metrika" {
 			_, e = tx.ExecContext(ctx, "insert into metrika values($1,$2)", d.day, d.value)
+		} else {
+			_, e = tx.ExecContext(ctx, "insert into "+table+" values($1,$2,$3)", d.day, d.campaign, d.value)
 		}
 		if e != nil {
-			fail()
-			return
+			return 0, failure
 		}
 	}
 	if tx.Commit() != nil {
-		fail()
-		return
+		return 0, failure
 	}
-	json.NewEncoder(w).Encode(map[string]int{"count": len(data)})
+	return len(data), nil
+}
+func (s server) scheduleAds() {
+	for {
+		s.runDue()
+		time.Sleep(30 * time.Second)
+	}
+}
+func (s server) runDue() {
+	for _, name := range []string{"direct", "metrika", "vk"} {
+		if !ready(name) {
+			continue
+		}
+		var run string
+		if s.db.QueryRow("update connectors set next_run=now()+minutes * interval '1 minute' where name=$1 and enabled and next_run<=now() returning name", name).Scan(&run) != nil {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		today := time.Now().In(moscow)
+		n, e := s.importRange(ctx, name, today.AddDate(0, 0, -2).Format(time.DateOnly), today.Format(time.DateOnly))
+		cancel()
+		message := fmt.Sprintf("Загружено строк: %d", n)
+		if e != nil {
+			message = e.Error()
+		}
+		s.db.Exec("update connectors set last_run=now(),result=$2 where name=$1", name, message)
+	}
 }

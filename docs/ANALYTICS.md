@@ -31,7 +31,7 @@ Visitor joins visits to submissions. Submission joins payments and refunds to th
 
 ## Yandex
 
-Use one RUB advertiser and one counter aligned to Europe/Moscow. Add DIRECT_TOKEN, optional DIRECT_LOGIN for agency access, METRIKA_TOKEN and METRIKA_COUNTER to the local .env. Run `docker compose up -d --build`. Use **Аналитика → Мои данные** and load each service separately for the selected dates. A successful import replaces that provider's selected period in a transaction. If Direct returns 201 or 202 the UI reports when to repeat the request. There is no background polling or scheduled Yandex import.
+Use one RUB advertiser and one counter aligned to Europe/Moscow. Add DIRECT_TOKEN, optional DIRECT_LOGIN for agency access, METRIKA_TOKEN and METRIKA_COUNTER to the local .env. Run `docker compose up -d --build`. Use **Аналитика → Мои данные** and load each service separately for the selected dates. A successful import replaces that provider's selected period in a transaction. If Direct returns 201 or 202 the UI reports when to repeat the request. Optional scheduled imports for both providers and VK Ads are described in the [catalog](CONNECTORS.md).
 
 - [Direct campaign report](https://yandex.ru/dev/direct/doc/ru/example) and [headers](https://yandex.ru/dev/direct/doc/ru/headers). Match CampaignId with utm_campaign, using the numeric ID and utm_source=yandex. Costs exclude VAT. yclid selects Yandex, gclid selects Google. fbclid without an explicit source selects Meta.
 - [Metrika reporting API](https://yandex.ru/dev/metrika/ru/stat/openapi/data_1). Daily visits are a whole-site comparison, never added to SDK sessions. Sampled or incomplete responses are rejected.
@@ -40,6 +40,6 @@ Use one RUB advertiser and one counter aligned to Europe/Moscow. Add DIRECT_TOKE
 
 Calendar boundaries use Moscow time, inclusive, up to 92 days. Attribution searches 720 hours back from submission, even before the report period. First touch uses the earliest visit. Last non-direct uses the latest tagged visit and falls back to the latest direct visit. Untagged sessions are direct. No link means unknown. Earlier or later imports can change historical attribution.
 
-Each event is counted on its own date. Revenue sums payment amounts less refunds including unlinked events. Paid actions count successful payment events, including those later refunded. These are not distinct customers. For campaigns with positive Direct spend in the period, CPL = spend / leads, CPA = spend / payments, ROAS = net revenue / spend. Missing denominators and absent spend display a dash. The report is cash-based, not a cohort or profit analysis.
+Each event is counted on its own date. Revenue sums payment amounts less refunds including unlinked events. Paid actions count successful payment events, including those later refunded. These are not distinct customers. For campaigns with positive Direct or VK spend in the period, CPL = spend / leads, CPA = spend / payments, ROAS = net revenue / spend. Missing denominators and absent spend display a dash. The report is cash-based, not a cohort or profit analysis.
 
 PostgreSQL stores events, attribution, campaign costs and Metrika totals. ClickHouse continues to serve reconciliation snapshots. No event retention policy or tenant isolation exists in this version. Only use synthetic data.

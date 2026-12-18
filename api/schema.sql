@@ -35,3 +35,15 @@ CREATE TABLE IF NOT EXISTS spend (
  day date, campaign text, kopecks bigint NOT NULL, PRIMARY KEY(day,campaign)
 );
 CREATE TABLE IF NOT EXISTS metrika (day date PRIMARY KEY, visits bigint NOT NULL);
+CREATE TABLE IF NOT EXISTS connectors (
+ name text primary key, enabled boolean not null default false, minutes integer not null default 60,
+ id_field text not null default 'id', channel_field text not null default 'channel',
+ next_run timestamptz default now(), last_run timestamptz, result text not null default ''
+);
+INSERT INTO connectors(name,enabled,minutes,id_field,channel_field) VALUES
+ ('tilda',false,60,'tranid','utm_source'),('telegram',false,60,'',''),('rest',false,60,'id','channel'),
+ ('direct',false,60,'',''),('metrika',false,60,'',''),('vk',false,60,'',''),
+ ('amo',true,15,'',''),('bitrix',false,15,'','') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS vk_spend (LIKE spend INCLUDING ALL);
+CREATE UNIQUE INDEX IF NOT EXISTS sync_active_scope ON sync_jobs(scope) WHERE state IN ('queued','running','retry');
+DROP INDEX IF EXISTS sync_active;

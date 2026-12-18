@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 
+	"crypto/sha256"
 	"database/sql"
 	_ "embed"
 	"encoding/json"
@@ -41,6 +42,26 @@ func (s server) startSync() {
 	http.HandleFunc("POST /api/webhook", w.hook)
 	http.HandleFunc("GET /api/sync", w.status)
 	http.HandleFunc("POST /api/sync", w.status)
+	http.HandleFunc("GET /api/connectors", s.catalog)
+	http.HandleFunc("POST /api/connectors", s.catalog)
+	http.HandleFunc("POST /api/inbound/{source}", s.receive)
+	go s.scheduleAds()
+	w.startWorker()
+	bw := worker{server: s, key: w.key}
+	if cfg := bitrixConfig(); cfg != nil {
+		bw.adapter = cfg
+		bw.scope = fmt.Sprintf("bitrix:%x", sha256.Sum256([]byte(cfg.endpoint+cfg.field)))
+	}
+	http.HandleFunc("POST /api/bitrix", bw.status)
+	bw.startWorker()
+}
+func (w worker) provider() string {
+	if strings.HasPrefix(w.scope, "bitrix:") {
+		return "bitrix"
+	}
+	return "amo"
+}
+func (w worker) startWorker() {
 	if w.adapter != nil {
 		go func() {
 			for {
@@ -93,14 +114,22 @@ func (w worker) hook(rw http.ResponseWriter, r *http.Request) {
 	rw.WriteHeader(201)
 }
 func (w worker) enqueue(manual bool) error {
+	var minutes int
+	if err := w.db.QueryRow("select minutes from connectors where name=$1 and enabled", w.provider()).Scan(&minutes); err != nil {
+		if err == sql.ErrNoRows && !manual {
+			return nil
+		}
+		return err
+	}
+
 	_, err := w.db.Exec(`insert into sync_jobs(scope,manual) select $1,$2 where exists(select 1 from submissions where received<=now()-interval '1 minute' or $2)
- and ($2 or not exists(select 1 from sync_jobs where created>now()-interval '15 minutes' or (state='failed' and due>now()))) on conflict do nothing`, w.scope, manual)
+ and ($2 or not exists(select 1 from sync_jobs where scope=$1 and (created>now()-$3 * interval '1 minute' or (state='failed' and due>now())))) on conflict do nothing`, w.scope, manual, minutes)
 	return err
 }
 func (w worker) status(rw http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		if w.adapter == nil {
-			http.Error(rw, "Настройте amoCRM", 409)
+			http.Error(rw, "Проверьте настройки CRM", 409)
 			return
 		}
 		if e := w.enqueue(true); e != nil {
@@ -111,7 +140,7 @@ func (w worker) status(rw http.ResponseWriter, r *http.Request) {
 	var data json.RawMessage
 	err := w.db.QueryRowContext(r.Context(), `select json_build_object('enabled',$1::boolean,'hook',$2::boolean,'count',(select count(*) from submissions),
  'last',(select max(received) from submissions),
- 'jobs',coalesce((select json_agg(j) from (select id,state,page,attempts,due,created,message,(select batch from audits where batch=sync_jobs.batch) batch from sync_jobs order by id desc limit 20) j),'[]'),
+ 'jobs',coalesce((select json_agg(j) from (select id,case when scope like 'bitrix:%' then 'bitrix' else 'amo' end provider,state,page,attempts,due,created,message,(select batch from audits where batch=sync_jobs.batch) batch from sync_jobs order by id desc limit 20) j),'[]'),
  'errors',coalesce((select json_agg(e) from (select job,message,created from sync_errors order by id desc limit 20)e),'[]'))`, w.adapter != nil, len(w.key) >= 32).Scan(&data)
 	if err != nil {
 		http.Error(rw, "Ошибка журнала", 503)
@@ -133,7 +162,7 @@ func (w worker) step() (bool, error) {
 	var id int64
 	var page, attempts int
 	var scope string
-	e = tx.QueryRowContext(ctx, `select id,page,attempts,scope from sync_jobs where state in ('queued','running','retry') and due<=now() order by id limit 1 for update skip locked`).Scan(&id, &page, &attempts, &scope)
+	e = tx.QueryRowContext(ctx, `select id,page,attempts,scope from sync_jobs where state in ('queued','running','retry') and due<=now() and scope=$1 and exists(select 1 from connectors where name=$2 and enabled) order by id limit 1 for update skip locked`, w.scope, w.provider()).Scan(&id, &page, &attempts, &scope)
 	if e == sql.ErrNoRows {
 		return false, nil
 	}
@@ -146,7 +175,11 @@ func (w worker) step() (bool, error) {
 	} else {
 		result, e = w.adapter.Pull(ctx, page)
 	}
-	if e == nil && page >= 40 && result.More {
+	limit := 40
+	if w.provider() == "bitrix" {
+		limit = 200
+	}
+	if e == nil && page >= limit && result.More {
 		e = syncError{"Больше 10 000 сделок. Сверка остановлена", 0, true}
 	}
 	if e == nil {
@@ -200,7 +233,7 @@ func (w worker) snapshot(ctx context.Context, tx *sql.Tx, id int64) (audit, erro
 		return audit{}, err
 	}
 	if !mapped {
-		return audit{}, syncError{"Нет сделок с ID заявки. Проверьте поле AMO_FIELD_ID и права чтения", 0, true}
+		return audit{}, syncError{"Нет сделок с ID заявки. Проверьте поле ID и права чтения", 0, true}
 	}
 	a := sheet{Headers: []string{"id", "channel", "time"}}
 	b := sheet{Headers: []string{"id", "revenue", "time"}}
@@ -236,6 +269,9 @@ func (w worker) snapshot(ctx context.Context, tx *sql.Tx, id int64) (audit, erro
 	if e != nil {
 		return audit{}, syncError{"Ошибка сверки заявок", 0, true}
 	}
-	opts.Source = "amo"
+	opts.Source = w.provider()
+	if opts.Source == "bitrix" {
+		opts.Project = "Битрикс24"
+	}
 	return save(ctx, tx, records, opts, false)
 }

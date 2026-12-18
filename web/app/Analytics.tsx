@@ -20,6 +20,7 @@ type Report = {
   rows: Item[];
   metrika: number | null;
   directReady: boolean;
+  vkReady: boolean;
   metrikaReady: boolean;
   demo: boolean;
 };
@@ -32,6 +33,7 @@ const names = new Map(
   Object.entries({
     unknown: "Не определено",
     organic: "Органика",
+    vk: "VK Реклама",
     yandex: "Яндекс Директ",
     telegram: "Telegram",
     google: "Google",
@@ -50,10 +52,22 @@ function sum(rows: Item[]) {
 }
 const short = (s: string) => s.slice(8) + "." + s.slice(5, 7);
 function Trend({
-  data,
+  data: input,
 }: {
-  data: { date: string; Income: number; Cost: number }[];
+  data: {
+    date: string;
+    Income: number;
+    Cost: number;
+    Leads: number;
+    Sales: number;
+  }[];
 }) {
+  const [volume, mode] = useState(false);
+  const data = volume
+    ? input.map((d) => ({ ...d, Income: d.Leads * 100, Cost: d.Sales * 100 }))
+    : input;
+  const series = volume ? ["Заявки", "Оплаты"] : ["Выручка", "Расходы"];
+  const show = volume ? (x: number) => fmt(x / 100) : rub;
   const [hover, set] = useState<number | null>(null);
   const top = Math.max(100, ...data.map((v) => Math.max(v.Income, v.Cost)));
   const bottom = Math.min(0, ...data.map((v) => v.Income));
@@ -64,12 +78,19 @@ function Trend({
   return (
     <div className="panel trend">
       <section>
-        <h2>Выручка и расходы</h2>
+        <select
+          aria-label="Показатели графика"
+          value={volume ? "counts" : "cash"}
+          onChange={(e) => mode(e.target.value === "counts")}
+        >
+          <option value="cash">Выручка и расходы</option>
+          <option value="counts">Заявки и оплаты</option>
+        </select>
         <div className="key">
           <i />
-          Выручка
+          {series[0]}
           <i />
-          Расходы
+          {series[1]}
         </div>
       </section>
       <div
@@ -95,7 +116,7 @@ function Trend({
           viewBox="0 0 900 205"
           preserveAspectRatio="none"
           role="img"
-          aria-label="Динамика выручки и расходов по дням в рублях"
+          aria-label={series.join(" и ")}
         >
           <defs>
             <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
@@ -185,9 +206,9 @@ function Trend({
           >
             {short(active.date)}
             <br />
-            Выручка {rub(active.Income)}
+            {series[0]} {show(active.Income)}
             <br />
-            Расходы {rub(active.Cost)}
+            {series[1]} {show(active.Cost)}
           </div>
         )}
       </div>
@@ -252,11 +273,11 @@ export default function Analytics() {
   const totals = sum(rows);
   const paid = new Set(
     rows
-      .filter((r) => r.Source === "yandex" && r.Cost > 0)
-      .map((r) => r.Campaign),
+      .filter((r) => r.Cost > 0)
+      .map((r) => JSON.stringify([r.Source, r.Campaign])),
   );
   const attributed = sum(
-    rows.filter((r) => r.Source === "yandex" && paid.has(r.Campaign)),
+    rows.filter((r) => paid.has(JSON.stringify([r.Source, r.Campaign]))),
   );
   const days = report
     ? Array.from(
@@ -275,11 +296,40 @@ export default function Analytics() {
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(r);
   }
+  const [sort, order] = useState({ col: 4, dir: -1 });
   const groupsums = Array.from(groups.values(), (g) => ({
     ...sum(g),
     source: g[0].Source,
     campaign: g[0].Campaign,
-  })).sort((a, b) => b.Income - a.Income);
+  }));
+  function value(g: (typeof groupsums)[number]) {
+    return [
+      0,
+      g.Sessions,
+      g.Leads,
+      g.Sales,
+      g.Income,
+      g.Cost,
+      g.Cost && g.Leads ? g.Cost / g.Leads : null,
+      g.Cost && g.Sales ? g.Cost / g.Sales : null,
+      g.Cost ? g.Income / g.Cost : null,
+    ][sort.col];
+  }
+  groupsums.sort((a, b) => {
+    if (!sort.col)
+      return (
+        sort.dir *
+        (names.get(a.source) || a.source).localeCompare(
+          names.get(b.source) || b.source,
+          "ru",
+        )
+      );
+    const x = value(a),
+      y = value(b);
+    if (x == null) return y == null ? 0 : 1;
+    if (y == null) return -1;
+    return sort.dir * (x - y);
+  });
   return (
     <div className="analytics">
       <section className="controls">
@@ -348,6 +398,7 @@ export default function Analytics() {
             <section className="panel syncbox">
               {[
                 ["direct", "Директ", report.directReady],
+                ["vk", "VK Реклама", report.vkReady],
                 ["metrika", "Метрика", report.metrikaReady],
               ].map(([k, label, ready]) => (
                 <button
@@ -386,7 +437,7 @@ export default function Analytics() {
                 rub(totals.Income),
                 fmt(totals.Sales) + " оплат",
               ],
-              [Coins, "Расходы", rub(totals.Cost), "Директ без НДС"],
+              [Coins, "Расходы", rub(totals.Cost), "Директ и VK"],
               [
                 TrendingUp,
                 "ROAS",
@@ -415,7 +466,7 @@ export default function Analytics() {
               }))}
             />
             <div className="panel rates">
-              <h2>Привлечение · Директ</h2>
+              <h2>Стоимость привлечения</h2>
               <div>
                 <span>За заявку · CPL</span>
                 <strong>{ratio(attributed.Cost, attributed.Leads)}</strong>
@@ -455,8 +506,28 @@ export default function Analytics() {
                       "CPL",
                       "CPA",
                       "ROAS",
-                    ].map((h) => (
-                      <th key={h}>{h}</th>
+                    ].map((h, i) => (
+                      <th
+                        key={h}
+                        aria-sort={
+                          sort.col !== i
+                            ? "none"
+                            : sort.dir > 0
+                              ? "ascending"
+                              : "descending"
+                        }
+                      >
+                        <button
+                          onClick={() =>
+                            order({
+                              col: i,
+                              dir: sort.col === i ? -sort.dir : -1,
+                            })
+                          }
+                        >
+                          {h} {sort.col === i ? (sort.dir > 0 ? "↑" : "↓") : ""}
+                        </button>
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -485,7 +556,7 @@ export default function Analytics() {
           </div>
           <footer>
             Выручка учитывает возвраты. ROAS, CPL и CPA рассчитаны по кампаниям
-            Директа с расходами за период.
+            Директа и VK с расходами за период.
           </footer>
         </>
       )}

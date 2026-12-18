@@ -14,6 +14,12 @@ docker compose up -d --build
 
 Open [localhost:3100](http://127.0.0.1:3100). The first visit loads 320 synthetic submissions, 291 matches and 29 unmatched IDs. Use **Импорт CSV** with [site.csv](examples/site.csv) and [crm.csv](examples/crm.csv). Click a channel to inspect its unmatched IDs. **Экспорт CSV** exports the filtered list.
 
+## Integrations
+
+[Open the catalog](http://127.0.0.1:3100/#integrations) · [Configure eight connectors](docs/CONNECTORS.md)
+
+![Connector catalog](docs/connectors.png)
+
 ## Website webhook and amoCRM
 
 [Configuration and verification](docs/INTEGRATIONS.md) · Automatic and manual reconciliation, PostgreSQL job queue, retry log. Both integrations are disabled until configured.
