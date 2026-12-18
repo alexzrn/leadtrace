@@ -1,3 +1,4 @@
+import { staticDemo } from "./session";
 import { tr, locale } from "./session";
 import { api, project } from "./session";
 import { useEffect, useState } from "react";
@@ -224,7 +225,9 @@ function Trend({
   );
 }
 export default function Analytics({ owner }: { owner: boolean }) {
-  const today = new Date(Date.now() + 10800000).toISOString().slice(0, 10);
+  const today = staticDemo
+    ? "2026-12-18"
+    : new Date(Date.now() + 10800000).toISOString().slice(0, 10);
   const [from, A] = useState(date(today, -13)),
     [to, B] = useState(today),
     [model, M] = useState("last"),
@@ -356,6 +359,8 @@ export default function Analytics({ owner }: { owner: boolean }) {
         <div>
           <input
             type="date"
+            min={staticDemo ? "2026-12-05" : undefined}
+            max={staticDemo ? "2026-12-18" : undefined}
             aria-label={tr("Начало периода", "Start date")}
             value={from}
             onChange={(e) => {
@@ -366,6 +371,8 @@ export default function Analytics({ owner }: { owner: boolean }) {
           —{" "}
           <input
             type="date"
+            min={staticDemo ? "2026-12-05" : undefined}
+            max={staticDemo ? "2026-12-18" : undefined}
             aria-label={tr("Конец периода", "End date")}
             value={to}
             onChange={(e) => {

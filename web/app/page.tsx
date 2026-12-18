@@ -132,9 +132,13 @@ function Dashboard({ data }: { data: Account }) {
             ? tr("Аналитика", "Analytics")
             : tr("Обзор", "Overview"),
       );
+      const channel =
+        location.hash === "#issues"
+          ? new URLSearchParams(location.search).get("channel")
+          : "";
       T(location.hash === "#issues");
-      K("");
-      F("");
+      K(channel ? "missing" : "");
+      F(channel || "");
     };
     load().then(navigate);
     window.addEventListener("hashchange", navigate);
@@ -286,7 +290,7 @@ function Dashboard({ data }: { data: Account }) {
           })}
         </nav>
         <div className="sidefoot">
-          LeadTrace <span>v0.6</span>
+          LeadTrace <span>v0.7</span>
         </div>
       </aside>
       <main>

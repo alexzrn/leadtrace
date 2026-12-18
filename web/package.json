@@ -1,6 +1,6 @@
 {
   "name": "leadtrace-web",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "",
   "scripts": {
     "build": "next build",
@@ -19,6 +19,7 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
+    "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2"
   },

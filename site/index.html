@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LeadTrace — сверка заявок сайта и CRM</title>
+    <meta
+      name="description"
+      content="Проверка доставки заявок в amoCRM и Битрикс24. Сравнение по ID, поиск дублей и задержек. Открытый код, установка в Docker."
+    />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"
+        ><img src="icon.svg" width="34" height="34" alt="" />LeadTrace</a
+      >
+      <nav>
+        <a href="#compare">Сравнение</a><a href="#install">Установка</a>
+      </nav>
+      <a class="git" href="https://github.com/alexzrn/leadtrace">GitHub ↗</a>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <span class="tag">AGPL-3.0 · Self-hosted</span>
+          <h1>Какие заявки <br /><span>не дошли</span> до CRM?</h1>
+          <p>
+            Сопоставьте заявки с сайта и сделки по ID. Найдите пропуски, дубли и
+            задержки по каждому каналу.
+          </p>
+          <a class="primary" href="demo.html">Открыть демо <span>→</span></a
+          ><small>Без регистрации · Тестовые данные</small>
+        </div>
+        <div class="sample">
+          <div class="top"><b>Сверка по каналам</b><small>Демо</small></div>
+          <div class="stats">
+            <div>Сайт<strong>320</strong></div>
+            <div>В CRM<strong>291</strong></div>
+            <div>Нет в CRM<strong>29</strong></div>
+          </div>
+          <div id="channels"></div>
+          <a class="more" href="demo.html#issues">Все расхождения →</a>
+        </div>
+      </section>
+      <section id="compare">
+        <h2>LeadTrace и Roistat</h2>
+        <div class="compare">
+          <article>
+            <h3>LeadTrace</h3>
+            <p>
+              Сверка двух CSV, amoCRM и Битрикс24. Экспорт расхождений, расходы
+              на рекламу, две модели атрибуции. Данные хранятся на вашем
+              сервере.
+            </p>
+            <a href="demo.html#analytics">Посмотреть аналитику →</a>
+          </article>
+          <article>
+            <h3>Roistat</h3>
+            <p>
+              Помимо сквозной аналитики и BI-отчётов, сервис предлагает
+              коллтрекинг, email-трекинг и когортный анализ. Этих инструментов в
+              LeadTrace нет.
+            </p>
+            <a href="https://roistat.com/ru/features">Возможности Roistat ↗</a>
+          </article>
+        </div>
+      </section>
+      <section id="install">
+        <h2>Локальная установка</h2>
+        <p>
+          Docker Compose запускает Next.js, API на Go, PostgreSQL и ClickHouse.
+          Для первого запуска используйте тестовые данные.
+        </p>
+        <pre><code>git clone https://github.com/alexzrn/leadtrace.git
+cd leadtrace
+docker compose up -d --build</code></pre>
+        <p>
+          Откройте <a href="http://127.0.0.1:3100">127.0.0.1:3100</a> и создайте
+          владельца.
+        </p>
+      </section>
+    </main>
+    <footer>
+      LeadTrace · AGPL-3.0
+      <a href="https://github.com/alexzrn/leadtrace/blob/main/SECURITY.md"
+        >Безопасность ↗</a
+      >
+    </footer>
+    <script src="site.js"></script>
+  </body>
+</html>

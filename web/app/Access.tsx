@@ -1,3 +1,4 @@
+import { staticDemo } from "./session";
 import { useState, useEffect, useRef } from "react";
 import {
   ChartNoAxesCombined,
@@ -29,7 +30,11 @@ function Language() {
         document.cookie =
           "lang=" +
           (en ? "ru" : "en") +
-          ";Path=/;Max-Age=31536000;SameSite=Lax";
+          (staticDemo
+            ? ";Path=" +
+              location.pathname.replace(/[^/]+$/, "") +
+              ";Max-Age=31536000;SameSite=Lax"
+            : ";Path=/;Max-Age=31536000;SameSite=Lax");
         location.reload();
       }}
     >
@@ -287,7 +292,13 @@ export function Workspace({ data }: { data: Account }) {
           <ChevronDown />
         </button>
       ) : data.demoOnly ? (
-        <div className="who">{tr("Демоданные", "Demo data")}</div>
+        staticDemo ? (
+          <a className="who" href="./">
+            ← LeadTrace
+          </a>
+        ) : (
+          <div className="who">{tr("Демоданные", "Demo data")}</div>
+        )
       ) : (
         <a href="/" className="who">
           {data.user.ID
