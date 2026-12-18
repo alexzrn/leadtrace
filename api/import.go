@@ -67,6 +67,7 @@ func parse(r io.Reader, sep string) (sheet, error) {
 type Options struct {
 	Project, Zone, From, To string
 	Minutes                 int
+	Source                  string
 }
 type entry struct {
 	value string
@@ -138,7 +139,7 @@ func stamp(t time.Time) string {
 	return t.UTC().Format(time.RFC3339Nano)
 }
 func reconcile(siteSheet, crmSheet sheet, f url.Values) ([]Row, Options, error) {
-	o := Options{strings.TrimSpace(f.Get("project")), f.Get("zone"), f.Get("from"), f.Get("to"), 60}
+	o := Options{strings.TrimSpace(f.Get("project")), f.Get("zone"), f.Get("from"), f.Get("to"), 60, "csv"}
 	if o.Project == "" {
 		o.Project = "Основной"
 	}

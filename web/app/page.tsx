@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
-  Layers,
+  ChartNoAxesCombined,
+  LayoutDashboard,
+  History,
+  Plug,
+  ListFilter,
+  Trash2,
   Upload,
   Download,
   ArrowUpRight,
@@ -9,9 +14,12 @@ import {
   Inbox,
   Unplug,
   Wallet,
+  Clock3,
   X,
   ChevronRight,
 } from "lucide-react";
+import Connections from "./Connections";
+import Charts from "./Charts";
 import Source from "./Source";
 const labels = {
   missing: "Нет в CRM",
@@ -25,6 +33,7 @@ type Audit = {
   Created: string;
   Demo: boolean;
   Options: {
+    Source?: string;
     Project?: string;
     Zone?: string;
     From?: string;
@@ -55,6 +64,8 @@ export default function Home() {
   const [history, H] = useState<Audit[]>([]),
     [current, C] = useState<Audit>(),
     [kind, K] = useState("");
+  const [view, V] = useState("Обзор");
+  const isAmo = current?.Options.Source === "amo";
   const dialog = useRef<HTMLDialogElement>(null);
   async function load(form?: FormData, query = "") {
     B(true);
@@ -70,6 +81,7 @@ export default function Home() {
         throw Error(res.status >= 500 ? "Нет связи с API" : await res.text());
       const data = await res.json();
       set(data.report.data);
+      V("Обзор");
       H(data.history);
       C(data.current);
       K("");
@@ -136,25 +148,74 @@ export default function Home() {
   }
   return (
     <>
-      <header>
+      <aside>
+        <strong>
+          <ChartNoAxesCombined /> LeadTrace
+        </strong>
         <nav>
-          <strong>
-            <Layers /> LeadTrace
-          </strong>
-          <small>{demo ? "Демоданные" : rows.length ? "CSV" : "…"}</small>
-          {!demo && rows.length > 0 && (
-            <button
-              disabled={busy}
-              onClick={() => load(new FormData(), "?demo=1")}
-            >
-              Вернуть демо
-            </button>
-          )}
+          {[
+            ["Обзор", LayoutDashboard],
+            ["Расхождения", ListFilter],
+            ["История", History],
+            ["Интеграции", Plug],
+          ].map(([label, I]) => {
+            const Icon = I as typeof Plug;
+            const title = String(label);
+            return (
+              <button
+                key={title}
+                aria-pressed={
+                  (view === "Обзор" && detail ? "Расхождения" : view) === title
+                }
+                onClick={() => {
+                  V(title === "Расхождения" ? "Обзор" : title);
+                  T(title === "Расхождения");
+                  K("");
+                  F("");
+                  E("");
+                  if (title === "История")
+                    fetch("/api/report")
+                      .then((r) => r.json())
+                      .then((d) => H(d.history))
+                      .catch(() => E("Ошибка загрузки истории"));
+                }}
+              >
+                <Icon />
+                {title}
+                {title === "Расхождения" && (
+                  <em>{rows.reduce((n, r) => n + r.Issues.length, 0)}</em>
+                )}
+              </button>
+            );
+          })}
         </nav>
-      </header>
+        <div className="sidefoot">
+          LeadTrace <span>v0.2</span>
+        </div>
+      </aside>
       <main>
-        <section>
-          <h1>Сверка заявок</h1>
+        <section className="heading">
+          <div>
+            <h1>
+              {view === "Обзор"
+                ? detail
+                  ? "Расхождения"
+                  : "Сверка заявок"
+                : view}
+            </h1>
+            {view === "Обзор" && current && (
+              <div className="context">
+                <small>{demo ? "Демоданные" : isAmo ? "amoCRM" : "CSV"}</small>
+                {!demo && !isAmo && (
+                  <span>{opt?.Project || "Основной"} · </span>
+                )}
+                {new Date(current.Created).toLocaleString("ru-RU", {
+                  dateStyle: "long",
+                  timeStyle: "short",
+                })}
+              </div>
+            )}
+          </div>
           <button
             className="primary"
             disabled={busy}
@@ -168,7 +229,47 @@ export default function Home() {
           </button>
         </section>
         {error && <p role="alert">{error}</p>}
-        {!rows.length ? (
+        {view === "Интеграции" ? (
+          <Connections open={(b) => load(undefined, "?batch=" + b)} />
+        ) : view === "История" ? (
+          <div className="panel imports">
+            <section>
+              <h2>Все отчёты · {history.length}</h2>
+              <button
+                disabled={busy}
+                onClick={() => load(new FormData(), "?demo=1")}
+              >
+                Загрузить демо
+              </button>
+            </section>
+            {history.map((v) => (
+              <section key={v.Batch}>
+                <button
+                  className="link"
+                  disabled={busy}
+                  onClick={() => load(undefined, "?batch=" + v.Batch)}
+                >
+                  {v.Demo ? "Демоданные" : v.Options.Project || "Основной"}
+                  <ArrowUpRight />
+                </button>
+                <p>
+                  {new Date(v.Created).toLocaleString("ru-RU")} ·{" "}
+                  {v.Options.Zone || "UTC"}
+                </p>
+                <button
+                  disabled={busy}
+                  aria-label="Удалить импорт"
+                  onClick={() => {
+                    if (confirm("Удалить этот отчёт и его строки?"))
+                      load(new FormData(), "?delete=1&batch=" + v.Batch);
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </section>
+            ))}
+          </div>
+        ) : !rows.length ? (
           busy ? (
             "Загрузка…"
           ) : (
@@ -176,35 +277,11 @@ export default function Home() {
           )
         ) : (
           <>
-            <section className="history">
-              <select
-                aria-label="История импортов"
-                disabled={busy}
-                value={current?.Batch || ""}
-                onChange={(e) => load(undefined, "?batch=" + e.target.value)}
-              >
-                {history.map((v, i) => (
-                  <option key={v.Batch} value={v.Batch}>
-                    {v.Demo ? "Демо" : v.Options.Project || "Основной"} ·{" "}
-                    {new Date(v.Created).toLocaleString("ru-RU")} · #
-                    {history.length - i}
-                  </option>
-                ))}
-              </select>
+            {(opt?.From || opt?.To) && (
               <p>
-                {opt?.From || "Начало"} — {opt?.To || "конец выгрузки"} · {zone}{" "}
-                · задержка свыше {opt?.Minutes || 60} мин
+                {opt.From || "Начало"} — {opt.To || "конец выгрузки"} · {zone}
               </p>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (confirm("Удалить этот импорт и все его строки?"))
-                    load(new FormData(), "?delete=1&batch=" + current?.Batch);
-                }}
-              >
-                Удалить импорт
-              </button>
-            </section>
+            )}
             <div className="grid">
               {[
                 [Inbox, "Заявки сайта", fmt(total), filter || "Все каналы"],
@@ -216,10 +293,12 @@ export default function Home() {
                 ],
                 [Unplug, "Нет в CRM", fmt(lost), pct(lost, total) + " заявок"],
                 [
-                  Wallet,
-                  "Выручка",
-                  fmt(sum("Income")) + " ₽",
-                  "С оплатой · " + fmt(sum("Sales")),
+                  isAmo ? Clock3 : Wallet,
+                  isAmo ? "С задержкой" : "Выручка",
+                  isAmo
+                    ? fmt(all.filter((v) => v.status === "late").length)
+                    : fmt(sum("Income")) + " ₽",
+                  isAmo ? "Свыше 60 минут" : "С оплатой · " + fmt(sum("Sales")),
                 ],
               ].map(([Icon, label, value, hint], i) => {
                 const I = Icon as typeof Inbox;
@@ -235,16 +314,23 @@ export default function Home() {
                 );
               })}
             </div>
-            <section className="tabs">
-              <button aria-pressed={!detail} onClick={() => T(false)}>
-                По каналам
-              </button>
-              <button aria-pressed={detail} onClick={() => T(true)}>
-                Расхождения <em>{all.length}</em>
-              </button>
-            </section>
-            <div className="panel">
+            {!detail && (
+              <Charts
+                rows={channels}
+                open={(ch) => {
+                  F(ch);
+                  K("missing");
+                  T(true);
+                }}
+              />
+            )}
+            <div className="panel results">
               <section>
+                <h2>
+                  {detail
+                    ? "Список заявок · " + issues.length
+                    : "Каналы привлечения"}
+                </h2>
                 <select
                   aria-label="Канал"
                   value={filter}
@@ -273,7 +359,7 @@ export default function Home() {
                 )}
                 <button disabled={!issues.length} onClick={download}>
                   <Download />
-                  Скачать расхождения
+                  Экспорт CSV
                 </button>
               </section>
               <div className="scroll">
@@ -316,7 +402,7 @@ export default function Home() {
                           "В CRM",
                           "Нет в CRM",
                           "Доля без CRM",
-                          "Выручка",
+                          isAmo ? "Задержки" : "Выручка",
                           "",
                         ].map((s) => (
                           <th key={s}>{s}</th>
@@ -359,7 +445,11 @@ export default function Home() {
                               </div>
                               {pct(r.Lost, r.Total)}
                             </td>
-                            <td>{fmt(r.Income)} ₽</td>
+                            <td>
+                              {isAmo
+                                ? r.Issues.filter((v) => v[1] === "late").length
+                                : fmt(r.Income) + " ₽"}
+                            </td>
                             <td>
                               <ChevronRight />
                             </td>
@@ -374,9 +464,9 @@ export default function Home() {
               )}
             </div>
             <footer>
-              Каждый ID сайта учтён один раз. Дубли исключены из совпадений и
-              выручки. Заявки с задержкой входят в совпадения. Записи только из
-              CRM доступны в расхождениях по всем каналам.
+              {isAmo
+                ? "Сопоставление по ID заявки. Задержка — свыше 60 минут между заявкой и созданием сделки."
+                : "Дубли исключены из совпадений и выручки. Заявки с задержкой входят в совпадения. Записи только из CRM видны в расхождениях по всем каналам."}
             </footer>
           </>
         )}

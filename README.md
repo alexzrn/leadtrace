@@ -1,6 +1,6 @@
 # LeadTrace
 
-Local, open-source reconciliation of website leads against CRM exports. Inspect unmatched IDs by channel and download exceptions. Russian UI. Single-user prototype with synthetic data.
+Local, open-source reconciliation of website leads against CRM exports or amoCRM deals. Inspect unmatched IDs by channel and download exceptions. Russian UI. Single-user prototype with synthetic data.
 
 ![LeadTrace channel report](docs/preview.png)
 
@@ -12,7 +12,11 @@ Docker Desktop or Docker Engine with Compose v2.
 docker compose up -d --build
 ```
 
-Open [localhost:3100](http://127.0.0.1:3100). The first visit loads 320 synthetic submissions, 291 matches and 29 unmatched IDs. Use **Импорт CSV** with [site.csv](examples/site.csv) and [crm.csv](examples/crm.csv). Click a channel to inspect its unmatched IDs. **Скачать расхождения** exports the filtered list.
+Open [localhost:3100](http://127.0.0.1:3100). The first visit loads 320 synthetic submissions, 291 matches and 29 unmatched IDs. Use **Импорт CSV** with [site.csv](examples/site.csv) and [crm.csv](examples/crm.csv). Click a channel to inspect its unmatched IDs. **Экспорт CSV** exports the filtered list.
+
+## Website webhook and amoCRM
+
+[Configuration and verification](docs/INTEGRATIONS.md) · Automatic and manual reconciliation, PostgreSQL job queue, retry log. Both integrations are disabled until configured.
 
 ## Import and reconciliation
 
@@ -34,7 +38,7 @@ Use RFC3339, YYYY-MM-DD HH:MM or DD.MM.YYYY HH:MM with optional seconds. The pro
 
 Select an earlier report using the history menu. Reimporting produces a new snapshot with the same metrics. Deletion removes the selected batch from ClickHouse and its PostgreSQL metadata. An empty history automatically loads the demo.
 
-**Local demo only.** No accounts or tenant isolation. Use synthetic or pseudonymous IDs. All visitors can access all imports. Returning to demo creates a new batch. Earlier records persist. See [security](SECURITY.md).
+**Local demo only.** No accounts or tenant isolation. Use synthetic or pseudonymous IDs. All visitors can access all imports. Loading the demo from **История** creates a new batch. Earlier records persist. See [security](SECURITY.md).
 
 Stop with `docker compose down`. Removing volumes with `docker compose down -v` permanently erases both local databases.
 

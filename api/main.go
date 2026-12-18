@@ -157,19 +157,8 @@ func (s server) report(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		batch = rows[0].Batch
-		var buf bytes.Buffer
-		buf.WriteString("INSERT INTO leads FORMAT JSONEachRow\n")
-		enc := json.NewEncoder(&buf)
-		for _, row := range rows {
-			enc.Encode(row)
-		}
-		if _, e = click(ctx, buf.String()); e != nil {
-			fail(e)
-			return
-		}
-		meta, _ := json.Marshal(opts)
-		item := audit{Batch: batch, Demo: demo, Options: meta}
-		if e = s.db.QueryRowContext(ctx, "insert into audits(batch,demo,options) values($1,$2,$3) returning created_at", batch, demo, string(meta)).Scan(&item.Created); e != nil {
+		item, e := save(ctx, s.db, rows, opts, demo)
+		if e != nil {
 			fail(e)
 			return
 		}
@@ -199,6 +188,29 @@ func (s server) report(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]any{"demo": current.Demo, "current": current, "history": history, "report": json.RawMessage(data)})
 }
+
+type registry interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func save(ctx context.Context, db registry, rows []Row, opts Options, demo bool) (audit, error) {
+	batch := rows[0].Batch
+	var buf bytes.Buffer
+	buf.WriteString("INSERT INTO leads FORMAT JSONEachRow\n")
+	enc := json.NewEncoder(&buf)
+	for _, row := range rows {
+		if e := enc.Encode(row); e != nil {
+			return audit{}, e
+		}
+	}
+	if _, e := click(ctx, buf.String()); e != nil {
+		return audit{}, e
+	}
+	meta, _ := json.Marshal(opts)
+	item := audit{Batch: batch, Demo: demo, Options: meta}
+	err := db.QueryRowContext(ctx, "insert into audits(batch,demo,options) values($1,$2,$3) returning created_at", batch, demo, string(meta)).Scan(&item.Created)
+	return item, err
+}
 func main() {
 	db, e := sql.Open("postgres", "postgres://postgres:localdemo@"+env("PGHOST", "127.0.0.1:15432")+"/postgres?sslmode=disable")
 	if e != nil {
@@ -221,6 +233,7 @@ func main() {
  ADD COLUMN IF NOT EXISTS CRMCount UInt32 DEFAULT if(Missing=1,0,1)`); e != nil {
 		log.Fatal(e)
 	}
+	server{db}.startSync()
 	for _, method := range []string{"GET", "POST"} {
 		http.HandleFunc(method+" /api/report", server{db}.report)
 	}

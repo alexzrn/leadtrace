@@ -23,6 +23,10 @@ services:
   api:
     build: ./api
     environment:
+      WEBHOOK_KEY: ${WEBHOOK_KEY:-}
+      AMO_TOKEN: ${AMO_TOKEN:-}
+      AMO_SUBDOMAIN: ${AMO_SUBDOMAIN:-}
+      AMO_FIELD_ID: ${AMO_FIELD_ID:-}
       PGHOST: pg
       CH_URL: http://ch:8123
       LISTEN: ":8080"

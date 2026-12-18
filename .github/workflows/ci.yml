@@ -18,5 +18,7 @@ jobs:
         working-directory: api
       - run: docker compose up --build -d
       - run: bash scripts/smoke.sh
+      - run: TEST_STACK=1 go test -race ./...
+        working-directory: api
       - if: always()
         run: docker compose down
