@@ -20,3 +20,18 @@ CREATE TABLE IF NOT EXISTS sync_errors(
 );
 ALTER TABLE sync_jobs ADD COLUMN IF NOT EXISTS manual boolean not null default false;
 CREATE INDEX IF NOT EXISTS sync_pages_lookup ON sync_pages(job,submission);
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS visitor text NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS visits (
+ id text PRIMARY KEY, visitor text NOT NULL, created timestamptz NOT NULL,
+ source text NOT NULL, campaign text NOT NULL, tags jsonb NOT NULL
+);
+CREATE INDEX IF NOT EXISTS visits_by_visitor ON visits(visitor,created);
+CREATE TABLE IF NOT EXISTS payments (
+ id text PRIMARY KEY, submission text NOT NULL, created timestamptz NOT NULL,
+ kopecks bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS payments_created ON payments(created);
+CREATE TABLE IF NOT EXISTS spend (
+ day date, campaign text, kopecks bigint NOT NULL, PRIMARY KEY(day,campaign)
+);
+CREATE TABLE IF NOT EXISTS metrika (day date PRIMARY KEY, visits bigint NOT NULL);

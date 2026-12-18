@@ -58,6 +58,21 @@ export default function Connections({ open }: { open: (s: string) => void }) {
   return (
     <div className="connections">
       {error && <p role="alert">{error}</p>}
+      <div className="panel">
+        <h2>Сквозная аналитика</h2>
+        <p>
+          <a href="/leadtrace.js" download>
+            Скачать JS SDK
+          </a>{" "}
+          · Передавайте визиты, оплаты и возвраты с сервера в{" "}
+          <code>/api/events</code>. Свяжите заявку с визитом через поле visitor.
+        </p>
+        <p>
+          Директ — DIRECT_TOKEN и при необходимости DIRECT_LOGIN. Метрика —
+          METRIKA_TOKEN и METRIKA_COUNTER. После изменения .env пересоздайте API
+          и загрузите период в разделе «Аналитика» → «Мои данные».
+        </p>
+      </div>
       <div className="sources">
         <div className="panel">
           <section>

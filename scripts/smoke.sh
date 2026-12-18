@@ -20,3 +20,10 @@ curl -fsS "$url?batch=$batch" | jq -e '
     ([.[].Issues[][1]]|sort)==["duplicate","extra","late","missing"])'
 post -d '' "$url?delete=1&batch=$batch" | jq -e --arg id "$batch" 'all(.history[];.Batch!=$id)'
 test "$(curl -s -o /dev/null -w '%{http_code}' "$url?batch=$batch")" = 404
+analytics='http://127.0.0.1:3100/api/analytics?demo=1&from=2026-12-05&to=2026-12-18'
+for model in first last; do
+  curl -fsS "$analytics&model=$model" | jq -e '
+    .demo and .metrika==792 and
+    (.rows | (map(.Income)|add)==12450000 and (map(.Cost)|add)==3159000 and (map(.Leads)|add)==247)'
+done
+test "$(curl -s -o /dev/null -w '%{http_code}' -d '{}' http://127.0.0.1:3100/api/events)" = 401

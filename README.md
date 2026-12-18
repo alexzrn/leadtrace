@@ -43,3 +43,9 @@ Select an earlier report using the history menu. Reimporting produces a new snap
 Stop with `docker compose down`. Removing volumes with `docker compose down -v` permanently erases both local databases.
 
 [Development](CONTRIBUTING.md) · [Roadmap and adapter contracts](docs/PLAN.md) · [AGPL-3.0-only](LICENSE)
+
+## Marketing analytics
+
+[Open the demo](http://127.0.0.1:3100/#analytics) · [SDK, events, Yandex and metric definitions](docs/ANALYTICS.md)
+
+![Marketing analytics](docs/analytics.png)

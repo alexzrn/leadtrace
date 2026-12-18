@@ -27,6 +27,10 @@ services:
       AMO_TOKEN: ${AMO_TOKEN:-}
       AMO_SUBDOMAIN: ${AMO_SUBDOMAIN:-}
       AMO_FIELD_ID: ${AMO_FIELD_ID:-}
+      DIRECT_TOKEN: ${DIRECT_TOKEN:-}
+      DIRECT_LOGIN: ${DIRECT_LOGIN:-}
+      METRIKA_TOKEN: ${METRIKA_TOKEN:-}
+      METRIKA_COUNTER: ${METRIKA_COUNTER:-}
       PGHOST: pg
       CH_URL: http://ch:8123
       LISTEN: ":8080"

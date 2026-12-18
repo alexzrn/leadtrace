@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import {
   ChartNoAxesCombined,
   LayoutDashboard,
+  ChartSpline,
   History,
   Plug,
   ListFilter,
@@ -19,6 +20,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import Connections from "./Connections";
+import Analytics from "./Analytics";
 import Charts from "./Charts";
 import Source from "./Source";
 const labels = {
@@ -96,7 +98,9 @@ export default function Home() {
     }
   }
   useEffect(() => {
-    load();
+    load().then(() => {
+      if (location.hash === "#analytics") V("Аналитика");
+    });
   }, []);
   const channels = rows.filter((r) => !filter || filter === r.Channel);
   const sum = (k: "Total" | "Found" | "Lost" | "Income" | "Sales") =>
@@ -155,6 +159,7 @@ export default function Home() {
         <nav>
           {[
             ["Обзор", LayoutDashboard],
+            ["Аналитика", ChartSpline],
             ["Расхождения", ListFilter],
             ["История", History],
             ["Интеграции", Plug],
@@ -190,7 +195,7 @@ export default function Home() {
           })}
         </nav>
         <div className="sidefoot">
-          LeadTrace <span>v0.2</span>
+          LeadTrace <span>v0.3</span>
         </div>
       </aside>
       <main>
@@ -216,20 +221,26 @@ export default function Home() {
               </div>
             )}
           </div>
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => {
-              E("");
-              dialog.current?.showModal();
-            }}
-          >
-            <Upload />
-            Импорт CSV
-          </button>
+          {view === "Аналитика" ? (
+            <small>Атрибуция · 30 дней</small>
+          ) : (
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                E("");
+                dialog.current?.showModal();
+              }}
+            >
+              <Upload />
+              Импорт CSV
+            </button>
+          )}
         </section>
         {error && <p role="alert">{error}</p>}
-        {view === "Интеграции" ? (
+        {view === "Аналитика" ? (
+          <Analytics />
+        ) : view === "Интеграции" ? (
           <Connections open={(b) => load(undefined, "?batch=" + b)} />
         ) : view === "История" ? (
           <div className="panel imports">

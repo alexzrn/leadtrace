@@ -1,0 +1,494 @@
+import { useEffect, useState } from "react";
+import {
+  MousePointerClick,
+  Wallet,
+  TrendingUp,
+  Coins,
+  RefreshCw,
+} from "lucide-react";
+type Item = {
+  Day: string;
+  Source: string;
+  Campaign: string;
+  Sessions: number;
+  Leads: number;
+  Sales: number;
+  Income: number;
+  Cost: number;
+};
+type Report = {
+  rows: Item[];
+  metrika: number | null;
+  directReady: boolean;
+  metrikaReady: boolean;
+  demo: boolean;
+};
+const fmt = (v: number, d = 0) =>
+  v.toLocaleString("ru-RU", { maximumFractionDigits: d });
+const rub = (n: number) => fmt(n / 100, 2) + " ₽";
+const ratio = (n: number, d: number) => (n && d ? rub(n / d) : "—");
+const roas = (n: number, d: number) => (d ? fmt(n / d, 2) + "×" : "—");
+const names = new Map(
+  Object.entries({
+    unknown: "Не определено",
+    organic: "Органика",
+    yandex: "Яндекс Директ",
+    telegram: "Telegram",
+    google: "Google",
+    direct: "Прямые заходы",
+    meta: "Meta",
+  }),
+);
+function date(str: string, days: number) {
+  return new Date(Date.parse(str) + 86400000 * days).toISOString().slice(0, 10);
+}
+function sum(rows: Item[]) {
+  const out = { Sessions: 0, Leads: 0, Sales: 0, Income: 0, Cost: 0 };
+  for (const r of rows)
+    for (const k of Object.keys(out) as (keyof typeof out)[]) out[k] += r[k];
+  return out;
+}
+const short = (s: string) => s.slice(8) + "." + s.slice(5, 7);
+function Trend({
+  data,
+}: {
+  data: { date: string; Income: number; Cost: number }[];
+}) {
+  const [hover, set] = useState<number | null>(null);
+  const top = Math.max(100, ...data.map((v) => Math.max(v.Income, v.Cost)));
+  const bottom = Math.min(0, ...data.map((v) => v.Income));
+  const x = (i: number) =>
+    data.length === 1 ? 450 : 20 + (860 * i) / (data.length - 1);
+  const y = (v: number) => 185 - ((v - bottom) / (top - bottom)) * 165;
+  const active = hover != null ? data[hover] : null;
+  return (
+    <div className="panel trend">
+      <section>
+        <h2>Выручка и расходы</h2>
+        <div className="key">
+          <i />
+          Выручка
+          <i />
+          Расходы
+        </div>
+      </section>
+      <div
+        className="plot"
+        onPointerLeave={() => set(null)}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          set(
+            Math.max(
+              0,
+              Math.min(
+                data.length - 1,
+                Math.round(
+                  ((((e.clientX - r.left) / r.width) * 900 - 20) / 860) *
+                    (data.length - 1),
+                ),
+              ),
+            ),
+          );
+        }}
+      >
+        <svg
+          viewBox="0 0 900 205"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label="Динамика выручки и расходов по дням в рублях"
+        >
+          <defs>
+            <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+              <stop stopColor="#6559e0" stopOpacity=".22" />
+              <stop offset="100%" stopColor="#6559e0" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <line
+              key={i}
+              x1="0"
+              x2="900"
+              y1={20 + 41.25 * i}
+              y2={20 + 41.25 * i}
+              stroke="#e6e7ef"
+              strokeDasharray="5 4"
+            />
+          ))}
+          {(["Income", "Cost"] as const).map((k, j) => {
+            const points = data.map((d, i) => x(i) + "," + y(d[k])).join(" ");
+            const color = j ? "#f28b59" : "#6254da";
+            return (
+              <g key={k}>
+                {!j && (
+                  <polygon
+                    points={
+                      x(0) +
+                      "," +
+                      y(0) +
+                      " " +
+                      points +
+                      " " +
+                      x(data.length - 1) +
+                      "," +
+                      y(0)
+                    }
+                    fill="url(#fill)"
+                  />
+                )}
+                <polyline
+                  points={points}
+                  stroke={color}
+                  strokeWidth="3"
+                  vectorEffect="non-scaling-stroke"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+                {data.map((d, i) =>
+                  data.length <= 14 || hover === i ? (
+                    <circle
+                      key={i}
+                      cx={x(i)}
+                      cy={y(d[k])}
+                      r={i === hover ? 6 : 4}
+                      fill={color}
+                      stroke="white"
+                      strokeWidth="2"
+                    />
+                  ) : null,
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span
+            className="axis"
+            key={i}
+            style={{ top: (20 + 41.25 * i) / 2.05 + "%" }}
+          >
+            {fmt((top - ((top - bottom) * i) / 4) / 100)}
+          </span>
+        ))}
+        {data.map((d, i) =>
+          i % Math.ceil(data.length / 6) === 0 ? (
+            <span key={i} className="tick" style={{ left: x(i) / 9 + "%" }}>
+              {short(d.date)}
+            </span>
+          ) : null,
+        )}
+        {active && (
+          <div
+            className="tip"
+            style={{
+              left: Math.min(65, ((hover || 0) / data.length) * 100) + "%",
+            }}
+          >
+            {short(active.date)}
+            <br />
+            Выручка {rub(active.Income)}
+            <br />
+            Расходы {rub(active.Cost)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+export default function Analytics() {
+  const today = new Date(Date.now() + 10800000).toISOString().slice(0, 10);
+  const [from, A] = useState(date(today, -13)),
+    [to, B] = useState(today),
+    [model, M] = useState("last"),
+    [demo, D] = useState(true),
+    [report, R] = useState<Report>(),
+    [error, E] = useState(""),
+    [busy, S] = useState(""),
+    [version, U] = useState(0),
+    [channel, C] = useState("");
+  const query = new URLSearchParams({
+    from,
+    to,
+    model,
+    demo: demo ? "1" : "0",
+  }).toString();
+  useEffect(() => {
+    let alive = true;
+    E("");
+    R(undefined);
+    fetch("/api/analytics?" + query)
+      .then(async (r) => {
+        if (!r.ok) throw Error(await r.text());
+        return r.json();
+      })
+      .then((d) => {
+        if (alive) R(d);
+      })
+      .catch((e) => {
+        if (alive) E(e.message);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [query, version]);
+  async function sync(source: string) {
+    S(source);
+    E("");
+    try {
+      const r = await fetch("/api/analytics?" + query + "&source=" + source, {
+        method: "POST",
+        headers: { "x-leadtrace": "1" },
+      });
+      if (!r.ok) throw Error(await r.text());
+      U((v) => v + 1);
+    } catch (e) {
+      E((e as Error).message);
+    } finally {
+      S("");
+    }
+  }
+  const items = report?.rows || [];
+  const sources = Array.from(new Set(items.map((v) => v.Source)));
+  const rows = items.filter((v) => !channel || v.Source === channel);
+  const totals = sum(rows);
+  const paid = new Set(
+    rows
+      .filter((r) => r.Source === "yandex" && r.Cost > 0)
+      .map((r) => r.Campaign),
+  );
+  const attributed = sum(
+    rows.filter((r) => r.Source === "yandex" && paid.has(r.Campaign)),
+  );
+  const days = report
+    ? Array.from(
+        {
+          length: Math.min(
+            92,
+            1 + (Date.parse(to) - Date.parse(from)) / 86400000,
+          ),
+        },
+        (_, i) => date(from, i),
+      )
+    : [];
+  const groups = new Map<string, Item[]>();
+  for (const r of rows) {
+    const k = JSON.stringify([r.Source, r.Campaign]);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push(r);
+  }
+  const groupsums = Array.from(groups.values(), (g) => ({
+    ...sum(g),
+    source: g[0].Source,
+    campaign: g[0].Campaign,
+  })).sort((a, b) => b.Income - a.Income);
+  return (
+    <div className="analytics">
+      <section className="controls">
+        <select
+          aria-label="Набор данных"
+          value={demo ? "demo" : "live"}
+          onChange={(e) => {
+            D(e.target.value === "demo");
+            C("");
+          }}
+        >
+          <option value="demo">Демоданные</option>
+          <option value="live">Мои данные</option>
+        </select>
+        <div>
+          <input
+            type="date"
+            aria-label="Начало периода"
+            value={from}
+            onChange={(e) => {
+              A(e.target.value);
+              C("");
+            }}
+          />{" "}
+          —{" "}
+          <input
+            type="date"
+            aria-label="Конец периода"
+            value={to}
+            onChange={(e) => {
+              B(e.target.value);
+              C("");
+            }}
+          />
+        </div>
+        <select
+          aria-label="Модель атрибуции"
+          value={model}
+          onChange={(e) => {
+            M(e.target.value);
+            C("");
+          }}
+        >
+          <option value="last">Последний непрямой</option>
+          <option value="first">Первый визит</option>
+        </select>
+        <select
+          aria-label="Источник"
+          value={channel}
+          onChange={(e) => C(e.target.value)}
+        >
+          <option value="">Все источники</option>
+          {sources.map((s) => (
+            <option key={s} value={s}>
+              {names.get(s) || s}
+            </option>
+          ))}
+        </select>
+      </section>
+      {error && <p role="alert">{error}</p>}
+      {!report ? (
+        !error && <p>Загрузка…</p>
+      ) : (
+        <>
+          {!demo && (
+            <section className="panel syncbox">
+              {[
+                ["direct", "Директ", report.directReady],
+                ["metrika", "Метрика", report.metrikaReady],
+              ].map(([k, label, ready]) => (
+                <button
+                  key={String(k)}
+                  disabled={!ready || !!busy}
+                  onClick={() => sync(String(k))}
+                >
+                  <RefreshCw />
+                  {label} ·{" "}
+                  {!ready
+                    ? "не настроено"
+                    : busy === k
+                      ? "загрузка…"
+                      : "загрузить"}
+                </button>
+              ))}
+            </section>
+          )}
+          {!items.length && (
+            <p>
+              За этот период нет событий и расходов. Подключения описаны в
+              разделе «Интеграции».
+            </p>
+          )}
+          <div className="grid">
+            {[
+              [
+                MousePointerClick,
+                "Заявки",
+                fmt(totals.Leads),
+                fmt(totals.Sessions) + " сессий SDK",
+              ],
+              [
+                Wallet,
+                "Выручка",
+                rub(totals.Income),
+                fmt(totals.Sales) + " оплат",
+              ],
+              [Coins, "Расходы", rub(totals.Cost), "Директ без НДС"],
+              [
+                TrendingUp,
+                "ROAS",
+                roas(attributed.Income, attributed.Cost),
+                "Кампании с расходами",
+              ],
+            ].map(([Icon, label, v, h], i) => {
+              const I = Icon as typeof Wallet;
+              return (
+                <article key={i}>
+                  <div>
+                    <I />
+                    {String(label)}
+                  </div>
+                  <b>{String(v)}</b>
+                  {String(h)}
+                </article>
+              );
+            })}
+          </div>
+          <div className="charts">
+            <Trend
+              data={days.map((day) => ({
+                date: day,
+                ...sum(rows.filter((v) => v.Day === day)),
+              }))}
+            />
+            <div className="panel rates">
+              <h2>Привлечение · Директ</h2>
+              <div>
+                <span>За заявку · CPL</span>
+                <strong>{ratio(attributed.Cost, attributed.Leads)}</strong>
+              </div>
+              <div>
+                <span>За оплату · CPA</span>
+                <strong>{ratio(attributed.Cost, attributed.Sales)}</strong>
+              </div>
+              <div>
+                <span>Визиты Метрики · весь сайт</span>
+                <strong>
+                  {report.metrika == null ? "—" : fmt(report.metrika)}
+                </strong>
+              </div>
+              <div>
+                <span>Окно атрибуции</span>
+                <strong>30 дней</strong>
+              </div>
+            </div>
+          </div>
+          <div className="panel results">
+            <section>
+              <h2>Эффективность кампаний</h2>
+              <small>₽ · Москва</small>
+            </section>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "Источник",
+                      "Сессии",
+                      "Заявки",
+                      "Оплаты",
+                      "Выручка",
+                      "Расходы",
+                      "CPL",
+                      "CPA",
+                      "ROAS",
+                    ].map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {groupsums.map((g, i) => (
+                    <tr key={i}>
+                      <td>
+                        {names.get(g.source) || g.source}
+                        {g.campaign && (
+                          <div className="campaign">{g.campaign}</div>
+                        )}
+                      </td>
+                      <td>{fmt(g.Sessions)}</td>
+                      <td>{fmt(g.Leads)}</td>
+                      <td>{fmt(g.Sales)}</td>
+                      <td>{rub(g.Income)}</td>
+                      <td>{rub(g.Cost)}</td>
+                      <td>{ratio(g.Cost, g.Leads)}</td>
+                      <td>{ratio(g.Cost, g.Sales)}</td>
+                      <td>{roas(g.Income, g.Cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <footer>
+            Выручка учитывает возвраты. ROAS, CPL и CPA рассчитаны по кампаниям
+            Директа с расходами за период.
+          </footer>
+        </>
+      )}
+    </div>
+  );
+}

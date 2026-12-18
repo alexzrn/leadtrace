@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"crypto/subtle"
+
 	"database/sql"
 	_ "embed"
 	"encoding/json"
@@ -35,6 +35,9 @@ func (s server) startSync() {
 		w.adapter = cfg
 		w.scope = fmt.Sprintf("%s:%d", cfg.domain, cfg.field)
 	}
+	http.HandleFunc("GET /api/analytics", s.metrics)
+	http.HandleFunc("POST /api/analytics", s.importYandex)
+	http.HandleFunc("POST /api/events", w.events)
 	http.HandleFunc("POST /api/webhook", w.hook)
 	http.HandleFunc("GET /api/sync", w.status)
 	http.HandleFunc("POST /api/sync", w.status)
@@ -58,13 +61,13 @@ func (s server) startSync() {
 	}
 }
 func (w worker) hook(rw http.ResponseWriter, r *http.Request) {
-	if len(w.key) < 32 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+w.key)) != 1 {
+	if !w.authorized(r) {
 		http.Error(rw, "Unauthorized", 401)
 		return
 	}
 	var event struct {
-		ID, Channel string
-		Created     time.Time `json:"created_at"`
+		ID, Channel, Visitor string
+		Created              time.Time `json:"created_at"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(rw, r.Body, 8192))
 	dec.DisallowUnknownFields()
@@ -74,11 +77,11 @@ func (w worker) hook(rw http.ResponseWriter, r *http.Request) {
 	}
 	event.ID = strings.TrimSpace(event.ID)
 	event.Channel = strings.TrimSpace(event.Channel)
-	if event.Created.IsZero() || event.Created.After(time.Now().Add(5*time.Minute)) || event.ID == "" || event.Channel == "" || len(event.ID) > 100 || len(event.Channel) > 100 || strings.ContainsRune(event.ID+event.Channel, 0) {
+	if len(event.Visitor) > 100 || strings.ContainsRune(event.Visitor, 0) || event.Created.IsZero() || event.Created.After(time.Now().Add(5*time.Minute)) || event.ID == "" || event.Channel == "" || len(event.ID) > 100 || len(event.Channel) > 100 || strings.ContainsRune(event.ID+event.Channel, 0) {
 		http.Error(rw, "Expected id, channel, created_at", 400)
 		return
 	}
-	result, e := w.db.ExecContext(r.Context(), `insert into submissions(id,channel,created) values($1,$2,$3) on conflict do nothing`, event.ID, event.Channel, event.Created)
+	result, e := w.db.ExecContext(r.Context(), `insert into submissions(id,channel,created,visitor) values($1,$2,$3,$4) on conflict do nothing`, event.ID, event.Channel, event.Created, event.Visitor)
 	if e != nil {
 		http.Error(rw, "Storage error", 503)
 		return
