@@ -60,7 +60,7 @@ func TestSync(t *testing.T) {
 	exec("create schema " + name)
 	defer exec("drop schema " + name + " cascade")
 	exec(schema + "create table audits (like public.audits including defaults)")
-	w := worker{server{db}, fixture(t, 200, first), "fixture", strings.Repeat("x", 32)}
+	w := worker{server{db: db}, fixture(t, 200, first), "fixture", strings.Repeat("x", 32)}
 	for _, code := range []int{401, 201, 200} {
 		req := httptest.NewRequest("POST", "/api/webhook", strings.NewReader(`{"id":"abc","channel":"A","created_at":"2024-01-01T00:00:00Z"}`))
 		if code != 401 {

@@ -1,6 +1,9 @@
 # Connector catalog
 
-Open [Integrations](http://127.0.0.1:3100/#integrations). One local installation represents one business. CRM sources reconcile the same set of incoming submissions independently. Use globally unique submission IDs across sources. Secrets belong in the API environment, never in browser JavaScript. Start with [.env.example](../.env.example). After editing .env run `docker compose up -d --build`. A key indicator confirms local configuration only. Check actual records against a sandbox account before relying on results.
+**v0.5** Configure credentials per project in the [workspace UI](ACCESS.md). Environment variables below apply to the legacy project only. For every new project include the project query parameter shown in the catalog when sending webhooks and events.
+
+
+Open [Integrations](http://127.0.0.1:3100/#integrations). Each project represents one business. CRM sources reconcile the same set of incoming submissions independently. Use globally unique submission IDs across sources. Secrets belong in the API environment, never in browser JavaScript. Start with [.env.example](../.env.example). After editing .env run `docker compose up -d --build`. A key indicator confirms local configuration only. Check actual records against a sandbox account before relying on results.
 
 ## Receiving submissions
 

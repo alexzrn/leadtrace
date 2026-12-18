@@ -1,3 +1,4 @@
+import { tr, locale } from "./session";
 type Row = { Channel: string; Found: number; Total: number; Lost: number };
 export default function Charts({
   rows,
@@ -14,13 +15,13 @@ export default function Charts({
     .sort((a, b) => b.Lost - a.Lost)
     .slice(0, 5);
   const max = Math.max(...list.map((r) => r.Lost), 1);
-  const percent = ((found / total) * 100).toLocaleString("ru-RU", {
+  const percent = ((found / total) * 100).toLocaleString(locale, {
     maximumFractionDigits: 1,
   });
   return (
     <div className="charts">
       <div className="panel">
-        <h2>Доставка в CRM</h2>
+        <h2>{tr("Доставка в CRM", "CRM delivery")}</h2>
         <div className="split">
           <div
             className="ring"
@@ -34,11 +35,16 @@ export default function Charts({
             }}
           >
             <div>
-              <b>{percent}%</b>совпадений
+              <b>{percent}%</b>
+              {tr("совпадений", "matched")}{" "}
             </div>
           </div>
           <div className="legend">
-            {["В CRM", "Нет в CRM", "Дубли ID"].map((x, i) => (
+            {[
+              tr("В CRM", "Matched"),
+              tr("Нет в CRM", "Missing in CRM"),
+              tr("Дубли ID", "Duplicate IDs"),
+            ].map((x, i) => (
               <div key={x}>
                 <i />
                 {x}
@@ -50,9 +56,11 @@ export default function Charts({
       </div>
       <div className="panel">
         <section>
-          <h2>Нет в CRM по каналам</h2>
+          <h2>{tr("Нет в CRM по каналам", "Missing leads by channel")}</h2>
           <small>
-            {rows.filter((r) => r.Total).length > 5 ? "Топ-5" : "Заявки"}
+            {rows.filter((r) => r.Total).length > 5
+              ? tr("Топ-5", "Top 5")
+              : tr("Заявки", "Leads")}
           </small>
         </section>
         <div className="ranks">

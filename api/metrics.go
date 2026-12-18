@@ -172,7 +172,7 @@ func (s server) metrics(w http.ResponseWriter, r *http.Request) {
 		counter = &visits.Int64
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"rows": out, "metrika": counter, "demo": demo, "vkReady": vkReady(), "directReady": directReady(), "metrikaReady": metrikaReady()})
+	json.NewEncoder(w).Encode(map[string]any{"rows": out, "metrika": counter, "demo": demo, "vkReady": s.vkReady(), "directReady": s.directReady(), "metrikaReady": s.metrikaReady()})
 }
 
 // Temporary tables shadow live data for this transaction only. Both modes use the same query.

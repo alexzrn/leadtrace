@@ -1207,3 +1207,380 @@ article:nth-child(3) b {
   font-weight: 600;
   font-size: 14px;
 }
+.loading {
+  padding: 50px;
+  font-size: 22px;
+  font-weight: bold;
+}
+.access {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  min-height: 100dvh;
+  background: white;
+}
+.intro {
+  padding: 52px 12%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 60px;
+  background:
+    radial-gradient(ellipse at 12% 40%, #4e4396 0%, transparent 65%),
+    linear-gradient(155deg, #171930, #25234b 75%, #151730);
+  color: white;
+}
+.intro > strong {
+  font-size: 25px;
+  letter-spacing: -1px;
+}
+.intro strong svg {
+  background: #7463f4;
+}
+.intro a {
+  display: flex;
+  color: #e3e0ff;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  text-decoration: none;
+}
+.intro a:hover {
+  text-decoration: underline;
+}
+.sample {
+  padding: 28px 30px;
+  border: 1px solid #ffffff30;
+  background: linear-gradient(145deg, #ffffff11, #ffffff04);
+  border-radius: 24px;
+  box-shadow: 0 35px 85px #0f102946;
+}
+.sampletop,
+.samplefoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sampletop {
+  font-size: 17px;
+  font-weight: 550;
+}
+.sampletop small {
+  color: #ebeaff;
+  background: #ffffff16;
+}
+.samplevalue {
+  font-size: clamp(34px, 4vw, 65px);
+  letter-spacing: -0.06em;
+  margin: 36px 0 22px;
+  font-weight: 650;
+}
+.sample span {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #d4d2f3;
+}
+.sample svg {
+  width: 100%;
+  height: auto;
+}
+.samplefoot {
+  border-top: 1px solid #ffffff20;
+  padding-top: 22px;
+  margin-top: 16px;
+  font-size: 22px;
+  font-weight: 600;
+}
+.samplefoot span {
+  display: block;
+  margin-top: 6px;
+}
+.samplefoot div:last-child {
+  color: #ffb398;
+}
+.accessform {
+  display: grid;
+  place-items: center;
+  padding: 84px 8%;
+  position: relative;
+}
+.accessform form {
+  width: min(440px, 100%);
+}
+.accessform h1 {
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.13;
+  letter-spacing: -0.046em;
+}
+.accessform p {
+  font-size: 15px;
+  margin: 14px 0 30px;
+}
+.accessform label,
+.workspaceModal label,
+.credentials label {
+  font-size: 14px;
+  font-weight: 550;
+}
+.accessform input,
+.workspaceModal input,
+.workspaceModal select,
+.credentials input {
+  padding: 13px 14px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #d5d8e4;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 9px 0 0;
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 400;
+}
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #877ef486;
+  outline-offset: 2px;
+}
+.accessform input::placeholder {
+  color: #8890a4;
+}
+.accessform button.primary {
+  width: 100%;
+  justify-content: center;
+  margin-top: 28px;
+  padding: 14px;
+  font-size: 15px;
+}
+.accessform .link {
+  margin: 8px auto;
+  color: var(--accent);
+}
+.accessform .language {
+  position: absolute;
+  top: 32px;
+  right: 36px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.pair label {
+  margin-bottom: 0;
+  min-width: 0;
+}
+.accessform .pair label {
+  margin-top: 0;
+}
+.workspace {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 32px;
+}
+.workspace .language,
+.workspace .who {
+  color: #edeefc;
+  background: #ffffff0d;
+  border: 1px solid #ffffff14;
+  padding: 9px 7px;
+  min-width: 0;
+}
+.workspace .language {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+}
+.workspace .who {
+  flex: 1;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  gap: 7px;
+  min-height: 54px;
+}
+.who i {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  border-radius: 7px;
+  background: #453e78;
+  color: #ddd7ff;
+  flex: 0 0 27px;
+  height: 29px;
+}
+.who div {
+  flex: 1;
+  min-width: 0;
+}
+.who div,
+.who span {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.who span {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: #b8bad3;
+  margin-top: 3px;
+}
+.who svg {
+  flex-shrink: 0;
+}
+.workspace + nav {
+  margin-top: 26px;
+}
+.workspaceModal {
+  width: min(460px, 95%);
+}
+.workspaceModal hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 22px 0;
+}
+.workspaceModal .invite {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  background: #f5f4ff;
+  padding: 12px;
+  border-radius: 9px;
+}
+.invite button {
+  margin-top: 10px;
+}
+.credentials {
+  border: 1px solid #e3e3ee;
+  border-radius: 12px;
+  padding: 14px;
+  background: #f9f9ff;
+  overflow-wrap: anywhere;
+}
+.credentials summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 550;
+  color: #5444c3;
+}
+.credentials summary:after {
+  content: "+";
+  margin-left: auto;
+  font-size: 18px;
+}
+.credentials[open] summary:after {
+  content: "−";
+}
+.credentials code {
+  display: block;
+  margin-top: 10px;
+}
+.connections > .credentials {
+  order: 5;
+}
+.connections > .credentials summary:before {
+  content: "SDK";
+}
+@media (max-width: 1060px) {
+  .workspace {
+    margin: 0;
+    max-width: 50%;
+    margin-left: auto;
+  }
+  .workspace .language {
+    flex-direction: row;
+    font-size: 12px;
+  }
+  .workspace .who {
+    max-width: 225px;
+    min-height: 38px;
+  }
+  .workspace + nav {
+    margin: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .intro {
+    padding: 42px 7%;
+  }
+  .sample {
+    padding: 22px;
+  }
+}
+@media (max-width: 850px) {
+  aside {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .access {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .intro {
+    padding: 18px 5%;
+    gap: 16px;
+  }
+  .intro > strong {
+    font-size: 20px;
+  }
+  .intro a {
+    font-size: 13px;
+  }
+  .sample {
+    display: none;
+  }
+  .accessform {
+    padding: 48px 6%;
+    align-items: start;
+  }
+  .accessform .language {
+    top: -76px;
+    right: 6%;
+    color: white;
+    background: #ffffff0c;
+    border-color: #ffffff44;
+  }
+  .workspace {
+    max-width: 56%;
+  }
+  .workspace .language svg {
+    display: none;
+  }
+  .workspace .who {
+    padding: 6px;
+    max-width: 100%;
+  }
+  .who i {
+    display: none;
+  }
+}
+@media (max-width: 450px) {
+  .workspace {
+    max-width: 51%;
+  }
+  .workspace .who svg {
+    display: none;
+  }
+  aside > strong {
+    padding: 0 3px;
+    gap: 6px;
+  }
+  .accessform form {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}

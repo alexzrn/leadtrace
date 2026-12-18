@@ -31,7 +31,7 @@ func TestAnalytics(t *testing.T) {
 	exec("create schema " + name)
 	defer exec("drop schema " + name + " cascade")
 	exec(schema)
-	w := worker{server: server{db}, key: strings.Repeat("x", 32)}
+	w := worker{server: server{db: db}, key: strings.Repeat("x", 32)}
 	send := func(handler http.HandlerFunc, body string, want int) {
 		t.Helper()
 		r := httptest.NewRequest("POST", "/", strings.NewReader(body))
@@ -89,7 +89,7 @@ func TestYandex(t *testing.T) {
 		client := &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(c.body))}, nil
 		})}
-		rows, e := fetchYandex(t.Context(), c.source, "2026-01-01", "2026-01-02", client)
+		rows, e := credentials(nil).fetchYandex(t.Context(), c.source, "2026-01-01", "2026-01-02", client)
 		if e != nil || len(rows) != 1 || rows[0].value != c.want {
 			t.Fatal(rows, e)
 		}

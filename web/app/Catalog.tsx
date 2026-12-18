@@ -1,3 +1,6 @@
+import { tr, locale } from "./session";
+import Keys from "./Keys";
+import { api, project } from "./session";
 import { useEffect, useState, useRef } from "react";
 import {
   Copy,
@@ -24,16 +27,22 @@ const definitions = [
     "amo",
     "amoCRM",
     "CRM",
-    "Сверка заявок со сделками по полю ID.",
+    tr(
+      "Сверка заявок со сделками по полю ID.",
+      "Match leads to deals by submission ID.",
+    ),
     "AMO_SUBDOMAIN, AMO_TOKEN, AMO_FIELD_ID",
     "amo",
     "#1678d6",
   ],
   [
     "bitrix",
-    "Битрикс24",
+    tr("Битрикс24", "Bitrix24"),
     "CRM",
-    "Сделки и время создания из облачной CRM.",
+    tr(
+      "Сделки и время создания из облачной CRM.",
+      "Import cloud CRM deals and creation times.",
+    ),
     "BITRIX_WEBHOOK, BITRIX_FIELD",
     "24",
     "#009ebd",
@@ -41,8 +50,11 @@ const definitions = [
   [
     "tilda",
     "Tilda",
-    "Заявки",
-    "Заявки из форм по идентификатору tranid.",
+    tr("Заявки", "Leads"),
+    tr(
+      "Заявки из форм по идентификатору tranid.",
+      "Capture form submissions by tranid.",
+    ),
     "TILDA_KEY · заголовок X-Tilda-Key",
     "T",
     "#20202a",
@@ -50,8 +62,11 @@ const definitions = [
   [
     "telegram",
     "Telegram",
-    "Заявки",
-    "Личные сообщения боту с командой /start.",
+    tr("Заявки", "Leads"),
+    tr(
+      "Личные сообщения боту с командой /start.",
+      "Capture private /start messages to your bot.",
+    ),
     "TELEGRAM_KEY · secret_token вебхука",
     "➤",
     "#239bdf",
@@ -59,42 +74,54 @@ const definitions = [
   [
     "rest",
     "REST API",
-    "Заявки",
-    "Входящие JSON-заявки с выбором полей.",
+    tr("Заявки", "Leads"),
+    tr(
+      "Входящие JSON-заявки с выбором полей.",
+      "Map fields for incoming JSON leads.",
+    ),
     "REST_KEY · Authorization: Bearer",
     "{ }",
     "#5548cb",
   ],
   [
     "direct",
-    "Яндекс Директ",
-    "Реклама",
-    "Расходы по дням и кампаниям без НДС.",
+    tr("Яндекс Директ", "Yandex Direct"),
+    tr("Реклама", "Advertising"),
+    tr(
+      "Расходы по дням и кампаниям без НДС.",
+      "Daily campaign spend excluding VAT.",
+    ),
     "DIRECT_TOKEN, при необходимости DIRECT_LOGIN",
     "Я",
     "#ec4432",
   ],
   [
     "vk",
-    "VK Реклама",
-    "Реклама",
-    "Расходы выбранных кампаний в рублях.",
+    tr("VK Реклама", "VK Ads"),
+    tr("Реклама", "Advertising"),
+    tr(
+      "Расходы выбранных кампаний в рублях.",
+      "Spend for selected campaigns in RUB.",
+    ),
     "VK_ADS_TOKEN, VK_CAMPAIGN_IDS · до 50 ID через запятую",
     "VK",
     "#0878fa",
   ],
   [
     "metrika",
-    "Яндекс Метрика",
-    "Аналитика",
-    "Сравнение визитов сайта с сессиями SDK.",
+    tr("Яндекс Метрика", "Yandex Metrika"),
+    tr("Аналитика", "Analytics"),
+    tr(
+      "Сравнение визитов сайта с сессиями SDK.",
+      "Compare website visits with SDK sessions.",
+    ),
     "METRIKA_TOKEN, METRIKA_COUNTER",
     "М",
     "#d27619",
   ],
 ];
 const when = (s: string) =>
-  new Date(s).toLocaleString("ru-RU", {
+  new Date(s).toLocaleString(locale, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -112,7 +139,7 @@ export default function Catalog({
   run: (k: string) => Promise<void>;
 }) {
   const [configs, set] = useState<Config[]>([]),
-    [category, F] = useState("Все"),
+    [category, F] = useState(tr("Все", "All")),
     [query, Q] = useState(""),
     [draft, D] = useState<Config>(),
     [error, E] = useState(""),
@@ -122,7 +149,7 @@ export default function Catalog({
   async function fetchData(c?: Config) {
     if (c) B(true);
     try {
-      const res = await fetch(
+      const res = await api(
         "/api/connectors",
         c
           ? {
@@ -156,16 +183,25 @@ export default function Catalog({
   const def = definitions.find((v) => v[0] === draft?.Name);
   const visible = definitions.filter(
     ([, title, type]) =>
-      (category === "Все" || category === type) &&
+      (category === tr("Все", "All") || category === type) &&
       title.toLowerCase().includes(query.trim().toLowerCase()),
   );
-  const path = draft ? "/api/inbound/" + draft.Name : "";
+  const path = draft
+    ? "/api/inbound/" + draft.Name + "?project=" + project
+    : "";
   const count = configs.filter((c) => c.Ready && c.Enabled).length;
   return (
     <>
+      <Keys name="sdk" ready={hook} refresh={() => location.reload()} />
       <section className="catalogbar">
-        <div role="group" aria-label="Тип источника">
-          {["Все", "CRM", "Заявки", "Реклама", "Аналитика"].map((v) => (
+        <div role="group" aria-label={tr("Тип источника", "Source type")}>
+          {[
+            tr("Все", "All"),
+            "CRM",
+            tr("Заявки", "Leads"),
+            tr("Реклама", "Advertising"),
+            tr("Аналитика", "Analytics"),
+          ].map((v) => (
             <button key={v} aria-pressed={v === category} onClick={() => F(v)}>
               {v}
             </button>
@@ -175,8 +211,8 @@ export default function Catalog({
           <Search />
           <input
             type="search"
-            aria-label="Поиск интеграций"
-            placeholder="Найти интеграцию"
+            aria-label={tr("Поиск интеграций", "Search integrations")}
+            placeholder={tr("Найти интеграцию", "Search integrations")}
             value={query}
             onChange={(e) => Q(e.target.value)}
           />
@@ -184,17 +220,24 @@ export default function Catalog({
       </section>
       <section className="catalogstat">
         <span>
-          Активно · {count} из {definitions.length}
+          {tr("Активно ·", "Active \u00b7")} {count} из {definitions.length}
         </span>
-        <span>Заявок сайта · {total}</span>
-        <span>События SDK · {hook ? "ключ задан" : "нет ключа"}</span>
+        <span>
+          {tr("Заявок сайта ·", "Website leads \u00b7")} {total}
+        </span>
+        <span>
+          {tr("События SDK ·", "SDK events \u00b7")}{" "}
+          {hook
+            ? tr("ключ задан", "key configured")
+            : tr("нет ключа", "no key")}
+        </span>
         <a href="/leadtrace.js" download>
           <Download />
-          Скачать SDK
+          {tr("Скачать SDK", "Download SDK")}{" "}
         </a>
       </section>
       {error && !draft && <p role="alert">{error}</p>}
-      {!visible.length && <p>Совпадений нет</p>}
+      {!visible.length && <p>{tr("Совпадений нет", "No matches")}</p>}
       <div className="catalog">
         {visible.map(([id, title, type, description, , mark, color]) => {
           const c = configs.find((v) => v.Name === id);
@@ -214,10 +257,10 @@ export default function Catalog({
                   {!c
                     ? "…"
                     : !c.Ready
-                      ? "Нет ключа"
+                      ? tr("Нет ключа", "No key")
                       : c.Enabled
-                        ? "Включено"
-                        : "Пауза"}
+                        ? tr("Включено", "Enabled")
+                        : tr("Пауза", "Paused")}
                 </span>
                 <button
                   disabled={!c}
@@ -228,8 +271,7 @@ export default function Catalog({
                     modal.current?.showModal();
                   }}
                 >
-                  Настроить
-                  <ArrowRight />
+                  {tr("Настроить", "Configure")} <ArrowRight />
                 </button>
               </div>
               {on && type === "CRM" && (
@@ -245,7 +287,7 @@ export default function Catalog({
                   }}
                 >
                   <RefreshCw />
-                  Сверить сейчас
+                  {tr("Сверить сейчас", "Run now")}{" "}
                 </button>
               )}
               {c?.Last && (
@@ -276,29 +318,25 @@ export default function Catalog({
               </h2>
               <button
                 type="button"
-                aria-label="Закрыть"
+                aria-label={tr("Закрыть", "Close")}
                 onClick={() => modal.current?.close()}
               >
                 <X />
               </button>
             </section>
             <p>{def[3]}</p>
-            <div className="requiredKeys">
-              <b>
-                {draft.Ready ? "Переменные заданы" : "Требуется настройка .env"}
-              </b>
-              <code>{def[4]}</code>
-              {!draft.Ready && (
-                <p>
-                  {def[2] === "Заявки" && "Ключ от 32 символов. "}После
-                  изменения .env пересоздайте контейнер API.
-                </p>
-              )}
-            </div>
-            {def[2] === "Заявки" ? (
+            <Keys
+              name={draft.Name}
+              ready={draft.Ready}
+              refresh={() => {
+                modal.current?.close();
+                fetchData();
+              }}
+            />
+            {def[2] === tr("Заявки", "Leads") ? (
               <>
                 <label>
-                  Адрес приёма
+                  {tr("Адрес приёма", "Webhook URL")}{" "}
                   <button
                     type="button"
                     onClick={async () => {
@@ -308,22 +346,29 @@ export default function Catalog({
                         );
                         P(true);
                       } catch {
-                        E("Не удалось скопировать адрес");
+                        E(
+                          tr(
+                            "Не удалось скопировать адрес",
+                            "Could not copy URL",
+                          ),
+                        );
                       }
                     }}
                   >
                     <Copy />
-                    {copied ? "Скопировано" : path}
+                    {copied ? tr("Скопировано", "Copied") : path}
                   </button>
                 </label>
                 <p>
-                  Внешнему сервису нужен публичный HTTPS-адрес этого пути.
-                  Панель остаётся локальной.
+                  {tr(
+                    "Внешнему сервису нужен публичный HTTPS-адрес этого пути. Панель остаётся локальной.",
+                    "Expose only this endpoint over HTTPS. Keep the dashboard local.",
+                  )}{" "}
                 </p>
                 {draft.Name !== "telegram" && (
                   <div className="mapping">
                     <label>
-                      Поле ID
+                      {tr("Поле ID", "ID field")}{" "}
                       <input
                         required
                         value={draft.IDField}
@@ -333,7 +378,7 @@ export default function Catalog({
                       />
                     </label>
                     <label>
-                      Поле канала
+                      {tr("Поле канала", "Channel field")}{" "}
                       <input
                         required
                         value={draft.ChannelField}
@@ -348,7 +393,7 @@ export default function Catalog({
             ) : (
               <>
                 <label>
-                  Интервал обновления
+                  {tr("Интервал обновления", "Refresh interval")}{" "}
                   <select
                     value={draft.Minutes}
                     onChange={(e) =>
@@ -357,15 +402,19 @@ export default function Catalog({
                   >
                     {[15, 30, 60, 180, 360, 720, 1440].map((v) => (
                       <option key={v} value={v}>
-                        {v < 60 ? v + " мин" : v / 60 + " ч"}
+                        {v < 60
+                          ? v + tr(" мин", " min")
+                          : v / 60 + tr(" ч", " h")}
                       </option>
                     ))}
                   </select>
                 </label>
                 {def[2] !== "CRM" && (
                   <p>
-                    Автоматическая загрузка за три последних дня, включая
-                    сегодня. Другой период доступен в аналитике.
+                    {tr(
+                      "Автоматическая загрузка за три последних дня, включая сегодня. Другой период доступен в аналитике.",
+                      "Import the last three days including today. Select other dates in Analytics.",
+                    )}{" "}
                   </p>
                 )}
               </>
@@ -377,18 +426,18 @@ export default function Catalog({
                 disabled={!draft.Ready}
                 onChange={(e) => D({ ...draft, Enabled: e.target.checked })}
               />
-              {def[2] === "Заявки"
-                ? "Принимать заявки"
+              {def[2] === tr("Заявки", "Leads")
+                ? tr("Принимать заявки", "Accept leads")
                 : def[2] === "CRM"
-                  ? "Включить сверку"
-                  : "Включить автозагрузку"}
+                  ? tr("Включить сверку", "Enable reconciliation")
+                  : tr("Включить автозагрузку", "Enable scheduled imports")}
             </label>
             {error && <p role="alert">{error}</p>}
             <button
               className="primary"
               disabled={busy || (!draft.Ready && draft.Enabled)}
             >
-              Сохранить настройки
+              {tr("Сохранить настройки", "Save settings")}{" "}
             </button>
           </form>
         )}

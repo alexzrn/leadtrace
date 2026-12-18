@@ -1,5 +1,8 @@
 # Attribution and marketing analytics
 
+**v0.5** Configure credentials per project in the [workspace UI](ACCESS.md). Environment variables below apply to the legacy project only. For every new project include the project query parameter shown in the catalog when sending webhooks and events.
+
+
 [Open Analytics](http://127.0.0.1:3100/#analytics). Select **Мои данные** for stored events. Demo mode uses transaction-local tables and does not mix synthetic and live events. CSV reconciliation is separate because its files lack session and payment IDs.
 
 ## Website integration
@@ -42,4 +45,4 @@ Calendar boundaries use Moscow time, inclusive, up to 92 days. Attribution searc
 
 Each event is counted on its own date. Revenue sums payment amounts less refunds including unlinked events. Paid actions count successful payment events, including those later refunded. These are not distinct customers. For campaigns with positive Direct or VK spend in the period, CPL = spend / leads, CPA = spend / payments, ROAS = net revenue / spend. Missing denominators and absent spend display a dash. The report is cash-based, not a cohort or profit analysis.
 
-PostgreSQL stores events, attribution, campaign costs and Metrika totals. ClickHouse continues to serve reconciliation snapshots. No event retention policy or tenant isolation exists in this version. Only use synthetic data.
+PostgreSQL stores events, attribution, campaign costs and Metrika totals. ClickHouse continues to serve reconciliation snapshots. Events are isolated by project. There is no automatic retention policy. Only use synthetic data.

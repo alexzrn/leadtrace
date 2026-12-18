@@ -13,7 +13,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"os"
+
 	"strings"
 	"time"
 )
@@ -27,33 +27,34 @@ type worker struct {
 	scope, key string
 }
 
-func (s server) startSync() {
-	if _, e := s.db.Exec(schema); e != nil {
-		log.Fatal(e)
-	}
-	w := worker{server: s, key: os.Getenv("WEBHOOK_KEY")}
-	if cfg := config(); cfg != nil {
+func (s server) routes(ctx context.Context) *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/report", s.report)
+	mux.HandleFunc("POST /api/report", s.report)
+	w := worker{server: s, key: s.get("WEBHOOK_KEY")}
+	if cfg := s.config(); cfg != nil {
 		w.adapter = cfg
 		w.scope = fmt.Sprintf("%s:%d", cfg.domain, cfg.field)
 	}
-	http.HandleFunc("GET /api/analytics", s.metrics)
-	http.HandleFunc("POST /api/analytics", s.importYandex)
-	http.HandleFunc("POST /api/events", w.events)
-	http.HandleFunc("POST /api/webhook", w.hook)
-	http.HandleFunc("GET /api/sync", w.status)
-	http.HandleFunc("POST /api/sync", w.status)
-	http.HandleFunc("GET /api/connectors", s.catalog)
-	http.HandleFunc("POST /api/connectors", s.catalog)
-	http.HandleFunc("POST /api/inbound/{source}", s.receive)
-	go s.scheduleAds()
-	w.startWorker()
+	mux.HandleFunc("GET /api/analytics", s.metrics)
+	mux.HandleFunc("POST /api/analytics", s.importYandex)
+	mux.HandleFunc("POST /api/events", w.events)
+	mux.HandleFunc("POST /api/webhook", w.hook)
+	mux.HandleFunc("GET /api/sync", w.status)
+	mux.HandleFunc("POST /api/sync", w.status)
+	mux.HandleFunc("GET /api/connectors", s.catalog)
+	mux.HandleFunc("POST /api/connectors", s.catalog)
+	mux.HandleFunc("POST /api/inbound/{source}", s.receive)
+	go s.scheduleAds(ctx)
+	w.startWorker(ctx)
 	bw := worker{server: s, key: w.key}
-	if cfg := bitrixConfig(); cfg != nil {
+	if cfg := s.bitrixConfig(); cfg != nil {
 		bw.adapter = cfg
 		bw.scope = fmt.Sprintf("bitrix:%x", sha256.Sum256([]byte(cfg.endpoint+cfg.field)))
 	}
-	http.HandleFunc("POST /api/bitrix", bw.status)
-	bw.startWorker()
+	mux.HandleFunc("POST /api/bitrix", bw.status)
+	bw.startWorker(ctx)
+	return mux
 }
 func (w worker) provider() string {
 	if strings.HasPrefix(w.scope, "bitrix:") {
@@ -61,10 +62,10 @@ func (w worker) provider() string {
 	}
 	return "amo"
 }
-func (w worker) startWorker() {
+func (w worker) startWorker(ctx context.Context) {
 	if w.adapter != nil {
 		go func() {
-			for {
+			for ctx.Err() == nil {
 				if e := w.enqueue(false); e != nil {
 					log.Println("schedule:", e)
 				}

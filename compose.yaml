@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_PASSWORD: localdemo
     volumes: ["pg:/var/lib/postgresql/data"]
-    ports: ["127.0.0.1:15432:5432"]
+
     healthcheck:
       test: ["CMD","pg_isready","-U","postgres"]
       interval: 3s
@@ -14,7 +14,7 @@ services:
     image: clickhouse/clickhouse-server:25.8
     environment:
       CLICKHOUSE_PASSWORD: localdemo
-    ports: ["127.0.0.1:18123:8123"]
+
     volumes: ["ch:/var/lib/clickhouse"]
     healthcheck:
       test: ["CMD","clickhouse-client","--password","localdemo","--query","SELECT 1"]
@@ -22,6 +22,7 @@ services:
       retries: 30
   api:
     build: ./api
+    volumes: ["keys:/keys"]
     environment:
       WEBHOOK_KEY: ${WEBHOOK_KEY:-}
       AMO_TOKEN: ${AMO_TOKEN:-}
@@ -38,6 +39,8 @@ services:
       TILDA_KEY: ${TILDA_KEY:-}
       TELEGRAM_KEY: ${TELEGRAM_KEY:-}
       REST_KEY: ${REST_KEY:-}
+      KEY_DIR: /keys
+      SECURE_COOKIE: ${SECURE_COOKIE:-0}
       PGHOST: pg
       CH_URL: http://ch:8123
       LISTEN: ":8080"
@@ -49,7 +52,8 @@ services:
     environment:
       API_URL: http://api:8080
     depends_on: [api]
-    ports: ["127.0.0.1:3100:3000"]
+    ports: ["127.0.0.1:${LEADTRACE_PORT:-3100}:3000"]
 volumes:
   pg:
+  keys:
   ch:

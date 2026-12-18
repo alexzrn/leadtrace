@@ -10,15 +10,15 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"os"
+
 	"strconv"
 	"strings"
 	"time"
 )
 
-func directReady() bool { return os.Getenv("DIRECT_TOKEN") != "" }
-func metrikaReady() bool {
-	return os.Getenv("METRIKA_TOKEN") != "" && os.Getenv("METRIKA_COUNTER") != ""
+func (keys credentials) directReady() bool { return keys.get("DIRECT_TOKEN") != "" }
+func (keys credentials) metrikaReady() bool {
+	return keys.get("METRIKA_TOKEN") != "" && keys.get("METRIKA_COUNTER") != ""
 }
 
 type daily struct {
@@ -28,15 +28,15 @@ type daily struct {
 
 var yandexClient = &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
-func fetchYandex(ctx context.Context, provider, start, end string, client *http.Client) ([]daily, error) {
+func (keys credentials) fetchYandex(ctx context.Context, provider, start, end string, client *http.Client) ([]daily, error) {
 	var req *http.Request
 	if provider == "direct" {
 		params := map[string]any{"SelectionCriteria": map[string]string{"DateFrom": start, "DateTo": end}, "FieldNames": []string{"Date", "CampaignId", "Cost"}, "ReportName": "LeadTrace " + start + " " + end, "ReportType": "CAMPAIGN_PERFORMANCE_REPORT", "DateRangeType": "CUSTOM_DATE", "Format": "TSV", "IncludeVAT": "NO", "IncludeDiscount": "NO"}
 		body, _ := json.Marshal(map[string]any{"params": params})
 		req, _ = http.NewRequestWithContext(ctx, "POST", "https://api.direct.yandex.com/json/v5/reports", bytes.NewReader(body))
-		req.Header.Set("Authorization", "Bearer "+os.Getenv("DIRECT_TOKEN"))
+		req.Header.Set("Authorization", "Bearer "+keys.get("DIRECT_TOKEN"))
 		req.Header.Set("Content-Type", "application/json; charset=utf-8")
-		if login := os.Getenv("DIRECT_LOGIN"); login != "" {
+		if login := keys.get("DIRECT_LOGIN"); login != "" {
 			req.Header.Set("Client-Login", login)
 		}
 		req.Header.Set("processingMode", "auto")
@@ -44,9 +44,9 @@ func fetchYandex(ctx context.Context, provider, start, end string, client *http.
 		req.Header.Set("skipReportHeader", "true")
 		req.Header.Set("skipReportSummary", "true")
 	} else {
-		q := url.Values{"ids": {os.Getenv("METRIKA_COUNTER")}, "metrics": {"ym:s:visits"}, "dimensions": {"ym:s:date"}, "date1": {start}, "date2": {end}, "limit": {"100"}, "accuracy": {"full"}}
+		q := url.Values{"ids": {keys.get("METRIKA_COUNTER")}, "metrics": {"ym:s:visits"}, "dimensions": {"ym:s:date"}, "date1": {start}, "date2": {end}, "limit": {"100"}, "accuracy": {"full"}}
 		req, _ = http.NewRequestWithContext(ctx, "GET", "https://api-metrika.yandex.net/stat/v1/data?"+q.Encode(), nil)
-		req.Header.Set("Authorization", "OAuth "+os.Getenv("METRIKA_TOKEN"))
+		req.Header.Set("Authorization", "OAuth "+keys.get("METRIKA_TOKEN"))
 	}
 	res, e := client.Do(req)
 	if e != nil {
@@ -120,7 +120,7 @@ func fetchYandex(ctx context.Context, provider, start, end string, client *http.
 func (s server) importYandex(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	provider := q.Get("source")
-	if _, e := dates(r); e != nil || !(provider == "direct" && directReady() || provider == "metrika" && metrikaReady() || provider == "vk" && vkReady()) {
+	if _, e := dates(r); e != nil || !(provider == "direct" && s.directReady() || provider == "metrika" && s.metrikaReady() || provider == "vk" && s.vkReady()) {
 		http.Error(w, "Проверьте период и настройки подключения", 400)
 		return
 	}
@@ -138,9 +138,9 @@ func (s server) importRange(ctx context.Context, provider, a, b string) (int, er
 	var data []daily
 	var e error
 	if provider == "vk" {
-		data, e = fetchVK(ctx, a, b, yandexClient)
+		data, e = s.fetchVK(ctx, a, b, yandexClient)
 	} else {
-		data, e = fetchYandex(ctx, provider, a, b, yandexClient)
+		data, e = s.fetchYandex(ctx, provider, a, b, yandexClient)
 	}
 	if e != nil {
 		return 0, e
@@ -173,15 +173,15 @@ func (s server) importRange(ctx context.Context, provider, a, b string) (int, er
 	}
 	return len(data), nil
 }
-func (s server) scheduleAds() {
-	for {
+func (s server) scheduleAds(ctx context.Context) {
+	for ctx.Err() == nil {
 		s.runDue()
 		time.Sleep(30 * time.Second)
 	}
 }
 func (s server) runDue() {
 	for _, name := range []string{"direct", "metrika", "vk"} {
-		if !ready(name) {
+		if !s.ready(name) {
 			continue
 		}
 		var run string

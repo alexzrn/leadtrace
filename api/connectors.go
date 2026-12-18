@@ -8,7 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
+
 	"regexp"
 	"strconv"
 	"strings"
@@ -23,20 +23,20 @@ type connector struct {
 	Last, Next                    *time.Time
 }
 
-func ready(name string) bool {
+func (keys credentials) ready(name string) bool {
 	switch name {
 	case "direct":
-		return directReady()
+		return keys.directReady()
 	case "metrika":
-		return metrikaReady()
+		return keys.metrikaReady()
 	case "vk":
-		return vkReady()
+		return keys.vkReady()
 	case "amo":
-		return config() != nil
+		return keys.config() != nil
 	case "bitrix":
-		return bitrixConfig() != nil
+		return keys.bitrixConfig() != nil
 	case "telegram", "tilda", "rest":
-		return len(os.Getenv(strings.ToUpper(name)+"_KEY")) >= 32
+		return len(keys.get(strings.ToUpper(name)+"_KEY")) >= 32
 	}
 	return false
 }
@@ -44,7 +44,7 @@ func (s server) catalog(w http.ResponseWriter, r *http.Request) {
 	fail := func() { http.Error(w, "Ошибка настроек", 503) }
 	if r.Method == "POST" {
 		var c connector
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&c) != nil || c.Minutes < 15 || c.Minutes > 1440 || c.Enabled && !ready(c.Name) {
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&c) != nil || c.Minutes < 15 || c.Minutes > 1440 || c.Enabled && !s.ready(c.Name) {
 			http.Error(w, "Проверьте ключи и интервал", 400)
 			return
 		}
@@ -78,7 +78,7 @@ func (s server) catalog(w http.ResponseWriter, r *http.Request) {
 			fail()
 			return
 		}
-		c.Ready = ready(c.Name)
+		c.Ready = s.ready(c.Name)
 		out = append(out, c)
 	}
 	if rows.Err() != nil {
@@ -95,7 +95,7 @@ func (s server) receive(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	secret := os.Getenv(strings.ToUpper(name) + "_KEY")
+	secret := s.get(strings.ToUpper(name) + "_KEY")
 	if len(secret) < 32 {
 		http.Error(w, "Disabled", 403)
 		return
@@ -205,9 +205,9 @@ type bitrix struct {
 	client          *http.Client
 }
 
-func bitrixConfig() *bitrix {
-	b := strings.TrimRight(os.Getenv("BITRIX_WEBHOOK"), "/")
-	f := os.Getenv("BITRIX_FIELD")
+func (keys credentials) bitrixConfig() *bitrix {
+	b := strings.TrimRight(keys.get("BITRIX_WEBHOOK"), "/")
+	f := keys.get("BITRIX_FIELD")
 	if !regexp.MustCompile(`^https://[a-z0-9-]+\.bitrix24\.(ru|com|kz|by)/rest/[0-9]+/[A-Za-z0-9_-]+$`).MatchString(b) || !regexp.MustCompile("^UF_CRM_[A-Z0-9_]+$").MatchString(f) {
 		return nil
 	}
@@ -256,14 +256,14 @@ func (b *bitrix) Pull(ctx context.Context, page int) (Page, error) {
 	return out, nil
 }
 
-func vkReady() bool {
-	return os.Getenv("VK_ADS_TOKEN") != "" && regexp.MustCompile(`^[0-9]+(,[0-9]+){0,49}$`).MatchString(os.Getenv("VK_CAMPAIGN_IDS"))
+func (keys credentials) vkReady() bool {
+	return keys.get("VK_ADS_TOKEN") != "" && regexp.MustCompile(`^[0-9]+(,[0-9]+){0,49}$`).MatchString(keys.get("VK_CAMPAIGN_IDS"))
 }
-func fetchVK(ctx context.Context, a, b string, client *http.Client) ([]daily, error) {
-	ids := os.Getenv("VK_CAMPAIGN_IDS")
+func (keys credentials) fetchVK(ctx context.Context, a, b string, client *http.Client) ([]daily, error) {
+	ids := keys.get("VK_CAMPAIGN_IDS")
 	q := url.Values{"date_from": {a}, "date_to": {b}, "ids": {ids}, "metrics": {"base"}}
 	req, _ := http.NewRequestWithContext(ctx, "GET", "https://ads.vk.ru/api/v2/statistics/ad_plans/day.json?"+q.Encode(), nil)
-	req.Header.Set("Authorization", "Bearer "+os.Getenv("VK_ADS_TOKEN"))
+	req.Header.Set("Authorization", "Bearer "+keys.get("VK_ADS_TOKEN"))
 	res, e := client.Do(req)
 	if e != nil {
 		return nil, fmt.Errorf("Нет связи с VK Рекламой")

@@ -1,3 +1,5 @@
+import { tr, locale } from "./session";
+import { api } from "./session";
 import { useState, useRef } from "react";
 type Preview = { Headers: string[]; Rows: string[][]; Separator: string };
 export default function Source({ name }: { name: "site" | "crm" }) {
@@ -17,7 +19,7 @@ export default function Source({ name }: { name: "site" | "crm" }) {
     body.set("file", f);
     body.set("sep", separator);
     try {
-      const res = await fetch("/api/report?preview=1", {
+      const res = await api("/api/report?preview=1", {
         method: "POST",
         headers: { "x-leadtrace": "1" },
         body,
@@ -31,10 +33,12 @@ export default function Source({ name }: { name: "site" | "crm" }) {
   }
   return (
     <fieldset>
-      <legend>{site ? "Сайт" : "CRM"}</legend>
+      <legend>{site ? tr("Сайт", "Website") : "CRM"}</legend>
       <section>
         <input
-          aria-label={site ? "Файл сайта" : "Файл CRM"}
+          aria-label={
+            site ? tr("Файл сайта", "Website file") : tr("Файл CRM", "CRM file")
+          }
           required
           ref={file}
           type="file"
@@ -43,17 +47,17 @@ export default function Source({ name }: { name: "site" | "crm" }) {
           onChange={() => preview(sep)}
         />
         <select
-          aria-label="Разделитель"
+          aria-label={tr("Разделитель", "Delimiter")}
           value={sep}
           onChange={(e) => {
             select(e.target.value);
             preview(e.target.value);
           }}
         >
-          <option value="">Авто</option>
-          <option value=",">Запятая</option>
-          <option value=";">Точка с запятой</option>
-          <option value={"\t"}>Табуляция</option>
+          <option value="">{tr("Авто", "Auto")}</option>
+          <option value=",">{tr("Запятая", "Comma")}</option>
+          <option value=";">{tr("Точка с запятой", "Semicolon")}</option>
+          <option value={"\t"}>{tr("Табуляция", "Tab")}</option>
         </select>
       </section>
       {error && <p role="alert">{error}</p>}
@@ -62,13 +66,15 @@ export default function Source({ name }: { name: "site" | "crm" }) {
           <input type="hidden" name={name + "Sep"} value={data.Separator} />
           <div className="mapping">
             {[
-              ["ID", "ID заявки", "id"],
+              ["ID", tr("ID заявки", "Lead ID"), "id"],
               [
                 "Value",
-                site ? "Канал" : "Выручка, ₽",
+                site
+                  ? tr("Канал", "Channel")
+                  : tr("Выручка, ₽", "Revenue, \u20bd"),
                 site ? "channel" : "revenue",
               ],
-              ["Time", "Время создания", ""],
+              ["Time", tr("Время создания", "Created at"), ""],
             ].map(([k, label, key], i) => (
               <label key={k}>
                 {label}
@@ -82,7 +88,9 @@ export default function Source({ name }: { name: "site" | "crm" }) {
                         data.Headers[i])
                   }
                 >
-                  {i === 2 && <option value="">Не учитывать</option>}
+                  {i === 2 && (
+                    <option value="">{tr("Не учитывать", "Ignore")}</option>
+                  )}
                   {data.Headers.map((h) => (
                     <option key={h} value={h}>
                       {h}

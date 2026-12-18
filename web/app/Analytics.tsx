@@ -1,3 +1,5 @@
+import { tr, locale } from "./session";
+import { api, project } from "./session";
 import { useEffect, useState } from "react";
 import {
   MousePointerClick,
@@ -25,19 +27,19 @@ type Report = {
   demo: boolean;
 };
 const fmt = (v: number, d = 0) =>
-  v.toLocaleString("ru-RU", { maximumFractionDigits: d });
+  v.toLocaleString(locale, { maximumFractionDigits: d });
 const rub = (n: number) => fmt(n / 100, 2) + " ₽";
 const ratio = (n: number, d: number) => (n && d ? rub(n / d) : "—");
 const roas = (n: number, d: number) => (d ? fmt(n / d, 2) + "×" : "—");
 const names = new Map(
   Object.entries({
-    unknown: "Не определено",
-    organic: "Органика",
-    vk: "VK Реклама",
-    yandex: "Яндекс Директ",
+    unknown: tr("Не определено", "Unattributed"),
+    organic: tr("Органика", "Organic"),
+    vk: tr("VK Реклама", "VK Ads"),
+    yandex: tr("Яндекс Директ", "Yandex Direct"),
     telegram: "Telegram",
     google: "Google",
-    direct: "Прямые заходы",
+    direct: tr("Прямые заходы", "Direct visits"),
     meta: "Meta",
   }),
 );
@@ -66,7 +68,9 @@ function Trend({
   const data = volume
     ? input.map((d) => ({ ...d, Income: d.Leads * 100, Cost: d.Sales * 100 }))
     : input;
-  const series = volume ? ["Заявки", "Оплаты"] : ["Выручка", "Расходы"];
+  const series = volume
+    ? [tr("Заявки", "Leads"), tr("Оплаты", "Payments")]
+    : [tr("Выручка", "Revenue"), tr("Расходы", "Spend")];
   const show = volume ? (x: number) => fmt(x / 100) : rub;
   const [hover, set] = useState<number | null>(null);
   const top = Math.max(100, ...data.map((v) => Math.max(v.Income, v.Cost)));
@@ -79,12 +83,16 @@ function Trend({
     <div className="panel trend">
       <section>
         <select
-          aria-label="Показатели графика"
+          aria-label={tr("Показатели графика", "Chart metrics")}
           value={volume ? "counts" : "cash"}
           onChange={(e) => mode(e.target.value === "counts")}
         >
-          <option value="cash">Выручка и расходы</option>
-          <option value="counts">Заявки и оплаты</option>
+          <option value="cash">
+            {tr("Выручка и расходы", "Revenue and spend")}
+          </option>
+          <option value="counts">
+            {tr("Заявки и оплаты", "Leads and payments")}
+          </option>
         </select>
         <div className="key">
           <i />
@@ -116,7 +124,7 @@ function Trend({
           viewBox="0 0 900 205"
           preserveAspectRatio="none"
           role="img"
-          aria-label={series.join(" и ")}
+          aria-label={series.join(tr(" и ", " and "))}
         >
           <defs>
             <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
@@ -215,7 +223,7 @@ function Trend({
     </div>
   );
 }
-export default function Analytics() {
+export default function Analytics({ owner }: { owner: boolean }) {
   const today = new Date(Date.now() + 10800000).toISOString().slice(0, 10);
   const [from, A] = useState(date(today, -13)),
     [to, B] = useState(today),
@@ -236,7 +244,7 @@ export default function Analytics() {
     let alive = true;
     E("");
     R(undefined);
-    fetch("/api/analytics?" + query)
+    api("/api/analytics?" + query)
       .then(async (r) => {
         if (!r.ok) throw Error(await r.text());
         return r.json();
@@ -255,7 +263,7 @@ export default function Analytics() {
     S(source);
     E("");
     try {
-      const r = await fetch("/api/analytics?" + query + "&source=" + source, {
+      const r = await api("/api/analytics?" + query + "&source=" + source, {
         method: "POST",
         headers: { "x-leadtrace": "1" },
       });
@@ -334,20 +342,21 @@ export default function Analytics() {
     <div className="analytics">
       <section className="controls">
         <select
-          aria-label="Набор данных"
+          disabled={project === "demo"}
+          aria-label={tr("Набор данных", "Data source")}
           value={demo ? "demo" : "live"}
           onChange={(e) => {
             D(e.target.value === "demo");
             C("");
           }}
         >
-          <option value="demo">Демоданные</option>
-          <option value="live">Мои данные</option>
+          <option value="demo">{tr("Демоданные", "Demo data")}</option>
+          <option value="live">{tr("Мои данные", "My data")}</option>
         </select>
         <div>
           <input
             type="date"
-            aria-label="Начало периода"
+            aria-label={tr("Начало периода", "Start date")}
             value={from}
             onChange={(e) => {
               A(e.target.value);
@@ -357,7 +366,7 @@ export default function Analytics() {
           —{" "}
           <input
             type="date"
-            aria-label="Конец периода"
+            aria-label={tr("Конец периода", "End date")}
             value={to}
             onChange={(e) => {
               B(e.target.value);
@@ -366,22 +375,24 @@ export default function Analytics() {
           />
         </div>
         <select
-          aria-label="Модель атрибуции"
+          aria-label={tr("Модель атрибуции", "Attribution model")}
           value={model}
           onChange={(e) => {
             M(e.target.value);
             C("");
           }}
         >
-          <option value="last">Последний непрямой</option>
-          <option value="first">Первый визит</option>
+          <option value="last">
+            {tr("Последний непрямой", "Last non-direct")}
+          </option>
+          <option value="first">{tr("Первый визит", "First visit")}</option>
         </select>
         <select
-          aria-label="Источник"
+          aria-label={tr("Источник", "Source")}
           value={channel}
           onChange={(e) => C(e.target.value)}
         >
-          <option value="">Все источники</option>
+          <option value="">{tr("Все источники", "All sources")}</option>
           {sources.map((s) => (
             <option key={s} value={s}>
               {names.get(s) || s}
@@ -391,15 +402,15 @@ export default function Analytics() {
       </section>
       {error && <p role="alert">{error}</p>}
       {!report ? (
-        !error && <p>Загрузка…</p>
+        !error && <p>{tr("Загрузка…", "Loading\u2026")}</p>
       ) : (
         <>
-          {!demo && (
+          {owner && !demo && (
             <section className="panel syncbox">
               {[
-                ["direct", "Директ", report.directReady],
-                ["vk", "VK Реклама", report.vkReady],
-                ["metrika", "Метрика", report.metrikaReady],
+                ["direct", tr("Директ", "Direct"), report.directReady],
+                ["vk", tr("VK Реклама", "VK Ads"), report.vkReady],
+                ["metrika", tr("Метрика", "Metrika"), report.metrikaReady],
               ].map(([k, label, ready]) => (
                 <button
                   key={String(k)}
@@ -409,40 +420,47 @@ export default function Analytics() {
                   <RefreshCw />
                   {label} ·{" "}
                   {!ready
-                    ? "не настроено"
+                    ? tr("не настроено", "not configured")
                     : busy === k
-                      ? "загрузка…"
-                      : "загрузить"}
+                      ? tr("загрузка…", "loading\u2026")
+                      : tr("загрузить", "import")}
                 </button>
               ))}
             </section>
           )}
           {!items.length && (
             <p>
-              За этот период нет событий и расходов. Подключения описаны в
-              разделе «Интеграции».
+              {tr(
+                "За этот период нет событий и расходов. Подключения описаны в разделе «Интеграции».",
+                "No events or spend for these dates. Configure a source in Integrations.",
+              )}{" "}
             </p>
           )}
           <div className="grid">
             {[
               [
                 MousePointerClick,
-                "Заявки",
+                tr("Заявки", "Leads"),
                 fmt(totals.Leads),
-                fmt(totals.Sessions) + " сессий SDK",
+                fmt(totals.Sessions) + tr(" сессий SDK", " SDK sessions"),
               ],
               [
                 Wallet,
-                "Выручка",
+                tr("Выручка", "Revenue"),
                 rub(totals.Income),
-                fmt(totals.Sales) + " оплат",
+                fmt(totals.Sales) + tr(" оплат", " payments"),
               ],
-              [Coins, "Расходы", rub(totals.Cost), "Директ и VK"],
+              [
+                Coins,
+                tr("Расходы", "Spend"),
+                rub(totals.Cost),
+                tr("Директ и VK", "Direct and VK"),
+              ],
               [
                 TrendingUp,
                 "ROAS",
                 roas(attributed.Income, attributed.Cost),
-                "Кампании с расходами",
+                tr("Кампании с расходами", "Campaigns with spend"),
               ],
             ].map(([Icon, label, v, h], i) => {
               const I = Icon as typeof Wallet;
@@ -466,43 +484,48 @@ export default function Analytics() {
               }))}
             />
             <div className="panel rates">
-              <h2>Стоимость привлечения</h2>
+              <h2>{tr("Стоимость привлечения", "Acquisition costs")}</h2>
               <div>
-                <span>За заявку · CPL</span>
+                <span>{tr("За заявку · CPL", "Per lead \u00b7 CPL")}</span>
                 <strong>{ratio(attributed.Cost, attributed.Leads)}</strong>
               </div>
               <div>
-                <span>За оплату · CPA</span>
+                <span>{tr("За оплату · CPA", "Per payment \u00b7 CPA")}</span>
                 <strong>{ratio(attributed.Cost, attributed.Sales)}</strong>
               </div>
               <div>
-                <span>Визиты Метрики · весь сайт</span>
+                <span>
+                  {tr(
+                    "Визиты Метрики · весь сайт",
+                    "Metrika visits \u00b7 sitewide",
+                  )}
+                </span>
                 <strong>
                   {report.metrika == null ? "—" : fmt(report.metrika)}
                 </strong>
               </div>
               <div>
-                <span>Окно атрибуции</span>
-                <strong>30 дней</strong>
+                <span>{tr("Окно атрибуции", "Lookback window")}</span>
+                <strong>{tr("30 дней", "30 days")}</strong>
               </div>
             </div>
           </div>
           <div className="panel results">
             <section>
-              <h2>Эффективность кампаний</h2>
-              <small>₽ · Москва</small>
+              <h2>{tr("Эффективность кампаний", "Campaign performance")}</h2>
+              <small>{tr("₽ · Москва", "\u20bd \u00b7 Moscow time")}</small>
             </section>
             <div className="scroll">
               <table>
                 <thead>
                   <tr>
                     {[
-                      "Источник",
-                      "Сессии",
-                      "Заявки",
-                      "Оплаты",
-                      "Выручка",
-                      "Расходы",
+                      tr("Источник", "Source"),
+                      tr("Сессии", "Sessions"),
+                      tr("Заявки", "Leads"),
+                      tr("Оплаты", "Payments"),
+                      tr("Выручка", "Revenue"),
+                      tr("Расходы", "Spend"),
                       "CPL",
                       "CPA",
                       "ROAS",
@@ -555,8 +578,10 @@ export default function Analytics() {
             </div>
           </div>
           <footer>
-            Выручка учитывает возвраты. ROAS, CPL и CPA рассчитаны по кампаниям
-            Директа и VK с расходами за период.
+            {tr(
+              "Выручка учитывает возвраты. ROAS, CPL и CPA рассчитаны по кампаниям Директа и VK с расходами за период.",
+              "Revenue includes refunds. ROAS, CPL and CPA include only Direct and VK campaigns with spend during the selected period.",
+            )}{" "}
           </footer>
         </>
       )}

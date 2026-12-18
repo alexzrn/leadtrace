@@ -1,0 +1,8 @@
+services:
+  api:
+    environment: !override
+      DEMO_ONLY: "1"
+      KEY_DIR: /keys
+      PGHOST: pg
+      CH_URL: http://ch:8123
+      LISTEN: ":8080"

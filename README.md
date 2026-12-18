@@ -1,6 +1,6 @@
 # LeadTrace
 
-Local, open-source reconciliation of website leads against CRM exports or amoCRM deals. Inspect unmatched IDs by channel and download exceptions. Russian UI. Single-user prototype with synthetic data.
+Local, open-source reconciliation of website leads against CRM exports or amoCRM deals. Inspect unmatched IDs by channel and download exceptions. Russian and English interface, isolated projects, read-only invitations and sample data.
 
 ![LeadTrace channel report](docs/preview.png)
 
@@ -12,7 +12,11 @@ Docker Desktop or Docker Engine with Compose v2.
 docker compose up -d --build
 ```
 
-Open [localhost:3100](http://127.0.0.1:3100). The first visit loads 320 synthetic submissions, 291 matches and 29 unmatched IDs. Use **Импорт CSV** with [site.csv](examples/site.csv) and [crm.csv](examples/crm.csv). Click a channel to inspect its unmatched IDs. **Экспорт CSV** exports the filtered list.
+Open [localhost:3100](http://127.0.0.1:3100) on a trusted computer. Create the first owner before sharing access. Existing v0.4 data belongs to the first project. See [setup, credentials and deployment](docs/ACCESS.md).
+
+![First run](docs/setup.png)
+
+[Explore the read-only demo](http://127.0.0.1:3100/?demo=1). The sample contains 320 synthetic submissions, 291 matches and 29 unmatched IDs. Use **Импорт CSV** with [site.csv](examples/site.csv) and [crm.csv](examples/crm.csv). Click a channel to inspect its unmatched IDs. **Экспорт CSV** exports the filtered list.
 
 ## Integrations
 
@@ -22,7 +26,7 @@ Open [localhost:3100](http://127.0.0.1:3100). The first visit loads 320 syntheti
 
 ## Website webhook and amoCRM
 
-[Configuration and verification](docs/INTEGRATIONS.md) · Automatic and manual reconciliation, PostgreSQL job queue, retry log. Both integrations are disabled until configured.
+[Configuration and verification](docs/INTEGRATIONS.md) · Automatic and manual reconciliation, PostgreSQL job queue, retry log. Use the settings panel to save project credentials.
 
 ## Import and reconciliation
 
@@ -44,7 +48,7 @@ Use RFC3339, YYYY-MM-DD HH:MM or DD.MM.YYYY HH:MM with optional seconds. The pro
 
 Select an earlier report using the history menu. Reimporting produces a new snapshot with the same metrics. Deletion removes the selected batch from ClickHouse and its PostgreSQL metadata. An empty history automatically loads the demo.
 
-**Local demo only.** No accounts or tenant isolation. Use synthetic or pseudonymous IDs. All visitors can access all imports. Loading the demo from **История** creates a new batch. Earlier records persist. See [security](SECURITY.md).
+**Local preview.** Use synthetic data. Only organization owners and invited project readers can view stored reports. Loading the demo from **История** creates a new batch. Earlier records persist. See [security](SECURITY.md).
 
 Stop with `docker compose down`. Removing volumes with `docker compose down -v` permanently erases both local databases.
 

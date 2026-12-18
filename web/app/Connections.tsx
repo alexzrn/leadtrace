@@ -1,3 +1,5 @@
+import { tr, locale } from "./session";
+import { api } from "./session";
 import { useEffect, useState } from "react";
 import Catalog from "./Catalog";
 type Status = {
@@ -19,23 +21,24 @@ type Status = {
   errors: { job: number; message: string; created: string }[];
 };
 const states: Record<string, string> = {
-  queued: "В очереди",
-  running: "Загрузка",
-  done: "Готово",
-  failed: "Ошибка",
-  retry: "Повтор",
+  queued: tr("В очереди", "Queued"),
+  running: tr("Загрузка", "Loading"),
+  done: tr("Готово", "Done"),
+  failed: tr("Ошибка", "Failed"),
+  retry: tr("Повтор", "Retry"),
 };
-const date = (s: string) => new Date(s).toLocaleString("ru-RU");
+const date = (s: string) => new Date(s).toLocaleString(locale);
 export default function Connections({ open }: { open: (s: string) => void }) {
   const [info, set] = useState<Status>(),
     [error, fail] = useState("");
   async function refresh(run = "") {
     try {
-      const res = await fetch(
+      const res = await api(
         run === "bitrix" ? "/api/bitrix" : "/api/sync",
         run ? { method: "POST", headers: { "x-leadtrace": "1" } } : {},
       );
-      if (!res.ok) throw Error("Ошибка подключения к API");
+      if (!res.ok)
+        throw Error(tr("Ошибка подключения к API", "API unavailable"));
       set(await res.json());
       fail("");
     } catch (e) {
@@ -47,7 +50,7 @@ export default function Connections({ open }: { open: (s: string) => void }) {
     const t = setInterval(() => refresh(), 5000);
     return () => clearInterval(t);
   }, []);
-  if (!info) return <p>{error || "Загрузка…"}</p>;
+  if (!info) return <p>{error || tr("Загрузка…", "Loading\u2026")}</p>;
   const active = info.jobs
     .filter((j) => ["queued", "running", "retry"].includes(j.state))
     .map((j) => j.provider);
@@ -61,27 +64,29 @@ export default function Connections({ open }: { open: (s: string) => void }) {
         run={refresh}
       />
       <div className="panel">
-        <h2>История синхронизаций</h2>
+        <h2>{tr("История синхронизаций", "Sync history")}</h2>
         {!info.jobs.length ? (
-          <p>Запусков ещё нет</p>
+          <p>{tr("Запусков ещё нет", "No sync jobs yet")}</p>
         ) : (
           <div className="scroll">
             <table>
               <thead>
                 <tr>
-                  <th>Запуск</th>
-                  <th>Статус</th>
-                  <th>Страница</th>
-                  <th>Ошибки страницы</th>
-                  <th>Отчёт</th>
+                  <th>{tr("Запуск", "Run")}</th>
+                  <th>{tr("Статус", "Status")}</th>
+                  <th>{tr("Страница", "Page")}</th>
+                  <th>{tr("Ошибки страницы", "Page errors")}</th>
+                  <th>{tr("Отчёт", "Report")}</th>
                 </tr>
               </thead>
               <tbody>
                 {info.jobs.map((j) => (
                   <tr key={j.id}>
                     <td>
-                      {j.provider === "bitrix" ? "Битрикс24" : "amoCRM"} #{j.id}{" "}
-                      · {date(j.created)}
+                      {j.provider === "bitrix"
+                        ? tr("Битрикс24", "Bitrix24")
+                        : "amoCRM"}{" "}
+                      #{j.id} · {date(j.created)}
                     </td>
                     <td>
                       {states[j.state]} {j.state === "retry" && date(j.due)}
@@ -90,7 +95,9 @@ export default function Connections({ open }: { open: (s: string) => void }) {
                     <td>{j.attempts}</td>
                     <td>
                       {j.batch ? (
-                        <button onClick={() => open(j.batch)}>Открыть</button>
+                        <button onClick={() => open(j.batch)}>
+                          {tr("Открыть", "Open")}
+                        </button>
                       ) : (
                         "—"
                       )}
@@ -103,7 +110,7 @@ export default function Connections({ open }: { open: (s: string) => void }) {
         )}
       </div>
       <div className="panel">
-        <h2>Журнал ошибок</h2>
+        <h2>{tr("Журнал ошибок", "Error log")}</h2>
         {info.errors.length ? (
           info.errors.map((e, i) => (
             <p key={i}>
@@ -111,7 +118,7 @@ export default function Connections({ open }: { open: (s: string) => void }) {
             </p>
           ))
         ) : (
-          <p>Ошибок пока нет</p>
+          <p>{tr("Ошибок пока нет", "No errors")}</p>
         )}
       </div>
     </div>

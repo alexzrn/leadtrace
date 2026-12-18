@@ -5,7 +5,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: compose.yaml:compose.dev.yaml
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,8 +19,13 @@ jobs:
       - run: go test ./... && go vet ./...
         working-directory: api
       - run: docker compose up --build -d
-      - run: bash scripts/smoke.sh
+      - run: TEST_FRESH_STACK=1 bash scripts/smoke.sh
       - run: TEST_STACK=1 go test -race ./...
         working-directory: api
+      - run: docker compose down -v
+      - run: |
+          docker compose up -d --wait
+          curl --retry 15 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:3100/api/account
+          python3 scripts/test_access.py
       - if: always()
-        run: docker compose down
+        run: docker compose down -v

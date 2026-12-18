@@ -18,7 +18,10 @@ export async function POST(
     if (v) headers.set(k, v);
   }
   return fetch(
-    (process.env.API_URL || "http://127.0.0.1:8180") + "/api/inbound/" + source,
+    (process.env.API_URL || "http://127.0.0.1:8180") +
+      "/api/inbound/" +
+      source +
+      new URL(req.url).search,
     {
       headers,
       method: "POST",

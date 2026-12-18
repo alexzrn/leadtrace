@@ -24,12 +24,12 @@ func TestProviders(t *testing.T) {
 	}
 	t.Setenv("VK_CAMPAIGN_IDS", "123")
 	c := clientWith(`{"items":[{"id":123,"rows":[{"date":"2026-01-10","base":{"spent":"33.50"}}]}]}`)
-	rows, e := fetchVK(t.Context(), "2026-01-09", "2026-01-11", c)
+	rows, e := credentials(nil).fetchVK(t.Context(), "2026-01-09", "2026-01-11", c)
 	if e != nil || len(rows) != 1 || rows[0].value != 3350 {
 		t.Fatal(rows, e)
 	}
 	t.Setenv("VK_CAMPAIGN_IDS", "123,124")
-	if _, e = fetchVK(t.Context(), "2026-01-09", "2026-01-11", c); e == nil {
+	if _, e = credentials(nil).fetchVK(t.Context(), "2026-01-09", "2026-01-11", c); e == nil {
 		t.Fatal("missing campaign")
 	}
 }
@@ -53,7 +53,7 @@ func TestConnectors(t *testing.T) {
 	defer exec("drop schema " + name + " cascade")
 	exec(schema)
 	exec(schema)
-	s := server{db}
+	s := server{db: db}
 	exec("update connectors set enabled=true where name in ('rest','tilda','telegram')")
 	key := strings.Repeat("A", 32)
 	for _, v := range []struct{ source, header, prefix, body string }{

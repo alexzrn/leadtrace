@@ -1,6 +1,9 @@
 # Website and amoCRM
 
-Use a sandbox account and synthetic submissions on a trusted local machine. One installation supports one account. Changing the account requires a separate database and volumes to avoid mixing submissions. Keep the web UI on loopback.
+**v0.5** Configure credentials per project in the [workspace UI](ACCESS.md). Environment variables below apply to the legacy project only. For every new project include the project query parameter shown in the catalog when sending webhooks and events.
+
+
+Use a sandbox account and synthetic submissions on a trusted local machine. Each project supports one account per connector. Create a separate project when changing accounts. Keep the web UI on loopback.
 
 ## Configuration
 

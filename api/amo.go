@@ -41,9 +41,9 @@ type amo struct {
 	client        *http.Client
 }
 
-func config() *amo {
-	d, t := env("AMO_SUBDOMAIN", ""), env("AMO_TOKEN", "")
-	f, e := strconv.ParseInt(env("AMO_FIELD_ID", ""), 10, 64)
+func (keys credentials) config() *amo {
+	d, t := keys.get("AMO_SUBDOMAIN"), keys.get("AMO_TOKEN")
+	f, e := strconv.ParseInt(keys.get("AMO_FIELD_ID"), 10, 64)
 	if e != nil || f <= 0 || t == "" || !regexp.MustCompile("^[a-z0-9][a-z0-9-]{0,62}$").MatchString(d) {
 		return nil
 	}

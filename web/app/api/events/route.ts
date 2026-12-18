@@ -2,7 +2,9 @@ export async function POST(req: Request) {
   if (Number(req.headers.get("content-length") || Infinity) > 8192)
     return new Response("Limit 8 KiB", { status: 413 });
   return fetch(
-    (process.env.API_URL || "http://127.0.0.1:8180") + "/api/events",
+    (process.env.API_URL || "http://127.0.0.1:8180") +
+      "/api/events" +
+      new URL(req.url).search,
     {
       method: "POST",
       headers: {

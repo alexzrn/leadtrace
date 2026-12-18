@@ -48,7 +48,10 @@ func click(ctx context.Context, q string) ([]byte, error) {
 	return io.ReadAll(res.Body)
 }
 
-type server struct{ db *sql.DB }
+type server struct {
+	db *sql.DB
+	credentials
+}
 
 type audit struct {
 	Batch   string
@@ -89,6 +92,11 @@ func (s server) report(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" && q.Has("delete") {
 		if batch == "" {
 			bad(fmt.Errorf("Укажите импорт"))
+			return
+		}
+		var own bool
+		if err := s.db.QueryRowContext(ctx, "select exists(select 1 from audits where batch=$1)", batch).Scan(&own); err != nil || !own {
+			http.Error(w, "Not found", 404)
 			return
 		}
 		if _, e := click(ctx, "ALTER TABLE leads DELETE WHERE Batch='"+batch+"' SETTINGS mutations_sync=1"); e != nil {
@@ -233,9 +241,9 @@ func main() {
  ADD COLUMN IF NOT EXISTS CRMCount UInt32 DEFAULT if(Missing=1,0,1)`); e != nil {
 		log.Fatal(e)
 	}
-	server{db}.startSync()
-	for _, method := range []string{"GET", "POST"} {
-		http.HandleFunc(method+" /api/report", server{db}.report)
+	app, err := openPlatform(db)
+	if err != nil {
+		log.Fatal(err)
 	}
-	log.Fatal(http.ListenAndServe(env("LISTEN", "127.0.0.1:8180"), nil))
+	log.Fatal(http.ListenAndServe(env("LISTEN", "127.0.0.1:8180"), app))
 }
