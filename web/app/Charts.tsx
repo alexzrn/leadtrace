@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { tr, locale } from "./session";
 type Row = { Channel: string; Found: number; Total: number; Lost: number };
 export default function Charts({
@@ -7,14 +8,16 @@ export default function Charts({
   rows: Row[];
   open: (channel: string) => void;
 }) {
+  const [rate, setRate] = useState(false);
+  const score = (r: Row) => (rate ? (100 * r.Lost) / r.Total : r.Lost);
   const total = rows.reduce((n, r) => n + r.Total, 0),
     found = rows.reduce((n, r) => n + r.Found, 0),
     lost = rows.reduce((n, r) => n + r.Lost, 0);
   const list = rows
     .filter((r) => r.Total)
-    .sort((a, b) => b.Lost - a.Lost)
+    .sort((a, b) => score(b) - score(a))
     .slice(0, 5);
-  const max = Math.max(...list.map((r) => r.Lost), 1);
+  const max = Math.max(...list.map(score), 0.000001);
   const percent = ((found / total) * 100).toLocaleString(locale, {
     maximumFractionDigits: 1,
   });
@@ -57,20 +60,33 @@ export default function Charts({
       <div className="panel">
         <section>
           <h2>{tr("Нет в CRM по каналам", "Missing leads by channel")}</h2>
-          <small>
-            {rows.filter((r) => r.Total).length > 5
-              ? tr("Топ-5", "Top 5")
-              : tr("Заявки", "Leads")}
-          </small>
+          <div className="units">
+            <button aria-pressed={!rate} onClick={() => setRate(false)}>
+              {tr("Число", "Count")}
+            </button>
+            <button
+              aria-pressed={rate}
+              aria-label={tr("Доля", "Rate")}
+              onClick={() => setRate(true)}
+            >
+              %
+            </button>
+          </div>
         </section>
         <div className="ranks">
           {list.map((r) => (
             <button key={r.Channel} onClick={() => open(r.Channel)}>
               <span>{r.Channel}</span>
               <div>
-                <i style={{ width: (r.Lost / max) * 100 + "%" }} />
+                <i style={{ width: (score(r) / max) * 100 + "%" }} />
               </div>
-              <b>{r.Lost}</b>
+              <b>
+                {rate
+                  ? score(r).toLocaleString(locale, {
+                      maximumFractionDigits: 1,
+                    }) + "%"
+                  : r.Lost}
+              </b>
             </button>
           ))}
         </div>

@@ -1,6 +1,8 @@
 # LeadTrace
 
-Local, open-source reconciliation of website leads against CRM exports or amoCRM deals. Inspect unmatched IDs by channel and download exceptions. Russian and English interface, isolated projects, read-only invitations and sample data.
+Local, open-source reconciliation of website leads against CRM exports or deals from amoCRM and Bitrix24. Inspect unmatched IDs by channel and download exceptions. Russian and English interface, isolated projects, read-only invitations and sample data.
+
+[Changes](CHANGELOG.md) · [Account and backup recovery](docs/RECOVERY.md) · [Security policy](SECURITY.md)
 
 ![LeadTrace channel report](docs/preview.png)
 
@@ -17,6 +19,10 @@ Open [localhost:3100](http://127.0.0.1:3100) on a trusted computer. Create the f
 ![First run](docs/setup.png)
 
 [Explore the read-only demo](http://127.0.0.1:3100/?demo=1). The sample contains 320 synthetic submissions, 291 matches and 29 unmatched IDs. Use **Импорт CSV** with [site.csv](examples/site.csv) and [crm.csv](examples/crm.csv). Click a channel to inspect its unmatched IDs. **Экспорт CSV** exports the filtered list.
+
+[Inspect discrepancies](http://127.0.0.1:3100/?demo=1#issues). Search by ID or channel and open a row to compare source counts and timestamps. The count and percentage controls rank channels by volume or missing rate.
+
+![Sample discrepancy](docs/discrepancies.png)
 
 ## Integrations
 
@@ -56,6 +62,6 @@ Stop with `docker compose down`. Removing volumes with `docker compose down -v` 
 
 ## Marketing analytics
 
-[Open the demo](http://127.0.0.1:3100/#analytics) · [SDK, events, Yandex and metric definitions](docs/ANALYTICS.md)
+[Open the demo](http://127.0.0.1:3100/?demo=1#analytics) · [SDK, events, Yandex and metric definitions](docs/ANALYTICS.md)
 
 ![Marketing analytics](docs/analytics.png)

@@ -13,3 +13,11 @@ next-env.d.ts
 !examples/*.csv
 *.xlsx
 *.sql.gz
+
+# Private recovery material
+*.age
+*.agekey
+*.dump
+*.native
+backups/
+/dist/

@@ -224,6 +224,12 @@ func main() {
 	if e != nil {
 		log.Fatal(e)
 	}
+	if len(os.Args) > 1 {
+		if err := maintenance(db, os.Args[1:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if _, e = db.Exec("create table if not exists audits(seq bigserial primary key,batch text unique,demo boolean,created_at timestamptz default now())"); e != nil {
 		log.Fatal(e)
 	}

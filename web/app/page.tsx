@@ -20,6 +20,9 @@ import {
   Clock3,
   X,
   ChevronRight,
+  Search,
+  Copy,
+  ChevronLeft,
 } from "lucide-react";
 import Connections from "./Connections";
 import Analytics from "./Analytics";
@@ -73,6 +76,17 @@ function Dashboard({ data }: { data: Account }) {
   const [history, H] = useState<Audit[]>([]),
     [current, C] = useState<Audit>(),
     [kind, K] = useState("");
+  const [query, Q] = useState(""),
+    [page, P] = useState(0),
+    [picked, Pick] = useState<number>(),
+    [copied, CopyState] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    P(0);
+  }, [query, kind, filter, rows]);
+  useEffect(() => {
+    Q("");
+  }, [detail, rows]);
   const [view, V] = useState(tr("Обзор", "Overview"));
   const isCRM =
     current?.Options.Source === "amo" || current?.Options.Source === "bitrix";
@@ -118,7 +132,7 @@ function Dashboard({ data }: { data: Account }) {
             ? tr("Аналитика", "Analytics")
             : tr("Обзор", "Overview"),
       );
-      T(false);
+      T(location.hash === "#issues");
       K("");
       F("");
     };
@@ -146,7 +160,28 @@ function Dashboard({ data }: { data: Account }) {
       m,
     })),
   );
-  const issues = all.filter((v) => !detail || !kind || v.status === kind);
+  const needle = query.trim().toLowerCase();
+  const matches =
+    detail && needle
+      ? all.filter((v) =>
+          [v.id, v.channel].some((x) => x.toLowerCase().includes(needle)),
+        )
+      : all;
+  const issues = matches.filter((v) => !detail || !kind || v.status === kind);
+  const selected = picked === undefined ? undefined : issues[picked];
+  const start = page * 20;
+  function inspect(i: number) {
+    Pick(i);
+    CopyState(false);
+    drawer.current?.showModal();
+  }
+  function drill(channel: string, status = "") {
+    F(channel);
+    K(status);
+    T(true);
+    window.history.replaceState(null, "", "#issues");
+  }
+
   const missing = issues.map((v) => [
     v.id,
     v.channel,
@@ -214,7 +249,9 @@ function Dashboard({ data }: { data: Account }) {
                         ? "#integrations"
                         : title === tr("Аналитика", "Analytics")
                           ? "#analytics"
-                          : ""),
+                          : title === tr("Расхождения", "Discrepancies")
+                            ? "#issues"
+                            : ""),
                   );
                   V(
                     title === tr("Расхождения", "Discrepancies")
@@ -249,7 +286,7 @@ function Dashboard({ data }: { data: Account }) {
           })}
         </nav>
         <div className="sidefoot">
-          LeadTrace <span>v0.5</span>
+          LeadTrace <span>v0.6</span>
         </div>
       </aside>
       <main>
@@ -431,14 +468,7 @@ function Dashboard({ data }: { data: Account }) {
               })}
             </div>
             {!detail && (
-              <Charts
-                rows={channels}
-                open={(ch) => {
-                  F(ch);
-                  K("missing");
-                  T(true);
-                }}
-              />
+              <Charts rows={channels} open={(ch) => drill(ch, "missing")} />
             )}
             <div className="panel results">
               <section>
@@ -461,26 +491,45 @@ function Dashboard({ data }: { data: Account }) {
                     ))}
                 </select>
                 {detail && (
-                  <select
-                    aria-label={tr("Статус", "Status")}
-                    value={kind}
-                    onChange={(e) => K(e.target.value)}
-                  >
-                    <option value="">
-                      {tr("Все статусы", "All statuses")}
-                    </option>
-                    {Object.entries(labels).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v} · {all.filter((i) => i.status === k).length}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="lookup">
+                    <Search />
+                    <input
+                      type="search"
+                      aria-label={tr(
+                        "Поиск по ID или каналу",
+                        "Find ID or channel",
+                      )}
+                      placeholder={tr("ID или канал", "ID or channel")}
+                      value={query}
+                      onChange={(e) => Q(e.target.value)}
+                    />
+                  </label>
                 )}
                 <button disabled={!issues.length} onClick={download}>
                   <Download />
                   {tr("Экспорт CSV", "Export CSV")}{" "}
                 </button>
               </section>
+              {detail && (
+                <div className="facets">
+                  {[["", tr("Все", "All")], ...Object.entries(labels)].map(
+                    ([k, title]) => (
+                      <button
+                        key={k}
+                        aria-pressed={kind === k}
+                        onClick={() => K(k)}
+                      >
+                        {title}
+                        <b>
+                          {k
+                            ? matches.filter((v) => v.status === k).length
+                            : matches.length}
+                        </b>
+                      </button>
+                    ),
+                  )}
+                </div>
+              )}
               <div className="scroll">
                 {detail ? (
                   <table>
@@ -497,12 +546,21 @@ function Dashboard({ data }: { data: Account }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {issues.map((v) => (
-                        <tr key={v.id}>
-                          <td>{v.id}</td>
+                      {issues.slice(start, start + 20).map((v, i) => (
+                        <tr
+                          className="issueRow"
+                          key={v.id}
+                          onClick={() => inspect(start + i)}
+                        >
+                          <td>
+                            <button className="link">
+                              {v.id}
+                              <ArrowUpRight />
+                            </button>
+                          </td>
                           <td>{v.channel || "—"}</td>
                           <td>
-                            <em>{labels[v.status]}</em>
+                            <em data-kind={v.status}>{labels[v.status]}</em>
                           </td>
                           <td>
                             {v.n} / {v.m}
@@ -540,11 +598,7 @@ function Dashboard({ data }: { data: Account }) {
                             <td>
                               <button
                                 className="link"
-                                onClick={() => {
-                                  K("");
-                                  F(r.Channel);
-                                  T(true);
-                                }}
+                                onClick={() => drill(r.Channel)}
                               >
                                 {r.Channel}
                                 <ArrowUpRight />
@@ -574,7 +628,13 @@ function Dashboard({ data }: { data: Account }) {
                                 : fmt(r.Income) + " ₽"}
                             </td>
                             <td>
-                              <ChevronRight />
+                              <button
+                                className="link"
+                                aria-label={r.Channel}
+                                onClick={() => drill(r.Channel)}
+                              >
+                                <ChevronRight />
+                              </button>
                             </td>
                           </tr>
                         ))}
@@ -582,6 +642,119 @@ function Dashboard({ data }: { data: Account }) {
                   </table>
                 )}
               </div>
+              {detail && issues.length > 20 && (
+                <div className="pager">
+                  {start + 1}–{Math.min(start + 20, issues.length)} /{" "}
+                  {issues.length}
+                  <button
+                    aria-label={tr("Назад", "Previous")}
+                    disabled={!page}
+                    onClick={() => P(page - 1)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <button
+                    aria-label={tr("Далее", "Next")}
+                    disabled={start + 20 >= issues.length}
+                    onClick={() => P(page + 1)}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
+              )}
+              <dialog
+                className="evidence"
+                ref={drawer}
+                aria-labelledby="lead-title"
+                onClose={() => Pick(undefined)}
+              >
+                <section>
+                  <h2 id="lead-title">
+                    {tr("Карточка заявки", "Lead details")}
+                  </h2>
+                  <button
+                    autoFocus
+                    aria-label={tr("Закрыть", "Close")}
+                    onClick={() => drawer.current?.close()}
+                  >
+                    <X />
+                  </button>
+                </section>
+                {selected && (
+                  <>
+                    <h3>{selected.id}</h3>
+                    <button
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(selected.id);
+                          CopyState(true);
+                        } catch {
+                          window.prompt("ID", selected.id);
+                        }
+                      }}
+                    >
+                      <Copy />
+                      {copied
+                        ? tr("Скопировано", "Copied")
+                        : tr("Копировать ID", "Copy ID")}
+                    </button>
+                    <hr />
+                    <em data-kind={selected.status}>
+                      {labels[selected.status]}
+                    </em>
+                    <p>
+                      {
+                        {
+                          missing: tr(
+                            "В выгрузке CRM нет строки с этим ID. Проверьте период выгрузки и передачу ID с сайта.",
+                            "No CRM row has this ID. Check the export dates and website ID mapping.",
+                          ),
+                          extra: tr(
+                            "В данных сайта нет этого ID. Проверьте источник сделки.",
+                            "No website record has this ID. Check the deal source.",
+                          ),
+                          duplicate: tr(
+                            "ID повторяется. Проверьте строки перед объединением.",
+                            "Repeated ID. Review the rows before merging.",
+                          ),
+                          late: tr(
+                            "Превышено время передачи в CRM. Проверьте журнал интеграции.",
+                            "Delivery exceeded the time limit. Check the integration log.",
+                          ),
+                        }[selected.status]
+                      }
+                    </p>
+                    <strong>
+                      {tr("Канал", "Channel")} · {selected.channel || "—"}
+                    </strong>
+                    {[
+                      [
+                        tr("Сайт", "Website"),
+                        selected.n,
+                        formatTime(selected.a),
+                      ],
+                      ["CRM", selected.m, formatTime(selected.b)],
+                    ].map(([title, count, time]) => (
+                      <article
+                        key={title}
+                        className={count === 0 ? "empty" : ""}
+                      >
+                        <b>{title}</b>
+                        <span>
+                          {tr("Строк", "Rows")} · {count}
+                        </span>
+                        <small>
+                          {count === 0
+                            ? tr("ID не найден", "ID not found")
+                            : time === "—"
+                              ? tr("Нет времени события", "No timestamp")
+                              : time + " · " + zone}
+                        </small>
+                      </article>
+                    ))}
+                  </>
+                )}
+              </dialog>
               {detail && !issues.length && (
                 <p>
                   {tr(

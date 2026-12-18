@@ -17,7 +17,7 @@ Use the project name above the sidebar navigation. The owner can create organiza
 | Imports, deletion and integrations | Yes | No | No |
 | Create projects and manage access | Yes | No | No |
 
-Sessions expire after 12 hours. Active project selection applies to the browser session. Other tabs refresh on a stale project response. Email is an account identifier. No password reset, MFA, ownership transfer or invitation delivery service is included.
+Sessions expire after 12 hours. Active project selection applies to the browser session. Other tabs refresh on a stale project response. Email is an account identifier. [Password changes and operator recovery](RECOVERY.md) revoke all sessions. No email reset, MFA, ownership transfer or invitation delivery service is included.
 
 ## Credentials
 

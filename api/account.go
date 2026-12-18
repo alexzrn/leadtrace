@@ -15,8 +15,8 @@ import (
 )
 
 type request struct {
-	Action, Email, Password, Org, Name, Project, Invite, Member string
-	Keys                                                        credentials
+	Action, Email, Password, Current, Org, Name, Project, Invite, Member string
+	Keys                                                                 credentials
 }
 type project struct {
 	ID, Name, Org string
@@ -135,7 +135,7 @@ func (p *platform) account(w http.ResponseWriter, r *http.Request, u identity) {
 			http.Error(w, "Try again later", 429)
 			return
 		}
-		if !strings.Contains(v.Email, "@") || len(v.Password) > 512 || len([]rune(v.Password)) < 12 {
+		if !strings.Contains(v.Email, "@") || !validPassword(v.Password) {
 			bad()
 			return
 		}
@@ -162,7 +162,7 @@ func (p *platform) account(w http.ResponseWriter, r *http.Request, u identity) {
 		}
 		var id, salt, projectID string
 		var digest []byte
-		e = tx.QueryRow("select id,salt,digest from lt_users where email=$1", v.Email).Scan(&id, &salt, &digest)
+		e = tx.QueryRow("select id,salt,digest from lt_users where email=$1 for share", v.Email).Scan(&id, &salt, &digest)
 		if e == sql.ErrNoRows && v.Action != "login" {
 			id = uid()
 			salt = rand.Text()
@@ -227,6 +227,19 @@ func (p *platform) account(w http.ResponseWriter, r *http.Request, u identity) {
 		return
 	}
 	c, _ := r.Cookie("lt_session")
+	if v.Action == "password" {
+		if !p.allow(u.Email) {
+			http.Error(w, "Try again later", 429)
+			return
+		}
+		if changePassword(p.db, u.Email, v.Current, v.Password, false) != nil {
+			denied()
+			return
+		}
+		cookie("", -1)
+		reply(true)
+		return
+	}
 	if v.Action == "switch" {
 		res, e := p.db.Exec(`update lt_sessions set project=$1 where digest=$2 and exists(select 1 from lt_projects p join lt_orgs o on o.id=p.org where p.id=$1 and (o.owner=$3 or exists(select 1 from lt_access a where a.project=p.id and a.member=$3)))`, v.Project, hash(c.Value), u.ID)
 		if e != nil {

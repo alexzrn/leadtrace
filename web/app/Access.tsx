@@ -413,6 +413,59 @@ export function Workspace({ data }: { data: Account }) {
           )}
           <hr />
           {error && <p role="alert">{error}</p>}
+          <details className="change">
+            <summary>{tr("Сменить пароль", "Change password")}</summary>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                if (f.get("password") !== f.get("repeat"))
+                  return E(tr("Пароли не совпадают", "Passwords do not match"));
+                run("password", {
+                  current: f.get("current"),
+                  password: f.get("password"),
+                });
+              }}
+            >
+              <label>
+                {tr("Текущий пароль", "Current password")}
+                <input
+                  name="current"
+                  required
+                  type="password"
+                  autoComplete="current-password"
+                />
+              </label>
+              <label>
+                {tr(
+                  "Новый пароль · от 12 символов",
+                  "New password · 12+ characters",
+                )}
+                <input
+                  name="password"
+                  required
+                  minLength={12}
+                  type="password"
+                  autoComplete="new-password"
+                />
+              </label>
+              <label>
+                {tr("Повторите пароль", "Confirm password")}
+                <input
+                  name="repeat"
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                />
+              </label>
+              <button disabled={busy}>
+                {tr(
+                  "Сохранить и выйти на всех устройствах",
+                  "Save and sign out everywhere",
+                )}
+              </button>
+            </form>
+          </details>
           <button onClick={() => run("logout")}>
             <LogOut />
             {tr("Выйти", "Sign out")}
