@@ -1,0 +1,266 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f7fa;
+  color: #182737;
+  font: 14px system-ui;
+  font-variant-numeric: tabular-nums;
+}
+header {
+  background: #fff;
+  border-bottom: 1px solid #dce3e8;
+}
+main,
+nav {
+  width: min(1140px, 92%);
+  margin: auto;
+}
+section,
+nav,
+strong,
+button,
+article div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+nav {
+  height: 70px;
+}
+strong {
+  font-size: 21px;
+  letter-spacing: -0.8px;
+  margin-right: auto;
+}
+svg {
+  width: 17px;
+  height: 17px;
+}
+strong svg {
+  background: #007767;
+  border-radius: 10px;
+  color: white;
+  padding: 6px;
+  width: 34px;
+  height: 34px;
+}
+small {
+  color: #12695d;
+  background: #def5ee;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+section {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+main > section:first-child {
+  margin: 36px 0 24px;
+}
+h1,
+h2 {
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+button,
+select {
+  cursor: pointer;
+  color: inherit;
+  background: white;
+  font: 600 14px system-ui;
+  padding: 10px 15px;
+  border: 1px solid #dce3e8;
+  border-radius: 9px;
+  max-width: 100%;
+}
+.primary {
+  background: #007767;
+  color: white;
+  border-color: #007767;
+}
+button:hover,
+select:hover {
+  filter: brightness(0.94);
+  border-color: #007767;
+}
+button:disabled {
+  opacity: 0.55;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+article,
+.panel,
+dialog {
+  background: white;
+  border-radius: 15px;
+  border: 1px solid #dee5ec;
+  box-shadow: 0 3px 6px #17294404;
+  overflow: hidden;
+}
+article,
+footer,
+p {
+  color: #607284;
+  font-size: 13px;
+}
+article {
+  padding: 22px;
+}
+article div {
+  font-weight: 550;
+  color: #47596b;
+  font-size: 14px;
+}
+article svg {
+  color: #007767;
+}
+b {
+  display: block;
+  font-size: clamp(22px, 2.2vw, 32px);
+  letter-spacing: -0.045em;
+  color: #182737;
+  margin: 15px 0 4px;
+  overflow-wrap: anywhere;
+}
+article:nth-child(3) b,
+article:nth-child(3) svg,
+[role="alert"] {
+  color: #c34a21;
+}
+.tabs {
+  justify-content: start;
+  margin: 26px 0 18px;
+  gap: 24px;
+  border-bottom: 1px solid #dce3e8;
+}
+.tabs button,
+.link {
+  border: 0;
+  background: none;
+  padding: 13px 0;
+  border-radius: 0;
+}
+.tabs button {
+  border-bottom: 3px solid transparent;
+  color: #607284;
+}
+.tabs [aria-pressed="true"] {
+  border-color: #007767;
+  color: #007767;
+}
+.panel section {
+  padding: 18px 22px;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 15px;
+  border-top: 1px solid #ebeff3;
+}
+th {
+  color: #597083;
+  background: #f7f9fb;
+  font-size: 12px;
+  font-weight: 550;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+  padding-left: 23px;
+}
+td:last-child,
+th:last-child {
+  padding-right: 24px;
+}
+td svg {
+  color: #899aab;
+}
+.link {
+  padding: 5px 0;
+}
+.link:hover {
+  color: #007767;
+}
+em {
+  font-style: normal;
+  color: #af451a;
+  background: #fff0e7;
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-weight: 600;
+}
+.bar {
+  display: inline-block;
+  width: 92px;
+  margin-right: 12px;
+  height: 7px;
+  background: #d5eee8;
+  border-radius: 5px;
+  overflow: hidden;
+}
+span {
+  display: block;
+  background: #ed8056;
+  height: 100%;
+}
+footer,
+.panel p {
+  margin: 18px 0 28px;
+}
+dialog {
+  width: min(450px, 95%);
+  padding: 26px;
+  overflow: auto;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #14253466;
+}
+label,
+input {
+  display: block;
+  margin: 20px 0 10px;
+}
+p {
+  line-height: 1.6;
+}
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  article {
+    padding: 14px;
+  }
+  h1 {
+    font-size: 22px;
+  }
+  button,
+  select {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .panel section {
+    padding: 12px;
+  }
+  .tabs {
+    gap: 15px;
+  }
+  article div {
+    font-size: 12px;
+  }
+}

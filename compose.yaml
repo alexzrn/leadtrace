@@ -1,0 +1,40 @@
+name: leadtrace
+services:
+  pg:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: localdemo
+    volumes: ["pg:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:15432:5432"]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","postgres"]
+      interval: 3s
+      retries: 30
+  ch:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_PASSWORD: localdemo
+    ports: ["127.0.0.1:18123:8123"]
+    volumes: ["ch:/var/lib/clickhouse"]
+    healthcheck:
+      test: ["CMD","clickhouse-client","--password","localdemo","--query","SELECT 1"]
+      interval: 3s
+      retries: 30
+  api:
+    build: ./api
+    environment:
+      PGHOST: pg
+      CH_URL: http://ch:8123
+      LISTEN: ":8080"
+    depends_on:
+      ch: {condition: service_healthy}
+      pg: {condition: service_healthy}
+  web:
+    build: ./web
+    environment:
+      API_URL: http://api:8080
+    depends_on: [api]
+    ports: ["127.0.0.1:3100:3000"]
+volumes:
+  pg:
+  ch:
