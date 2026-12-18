@@ -139,10 +139,10 @@ func (w worker) status(rw http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var data json.RawMessage
-	err := w.db.QueryRowContext(r.Context(), `select json_build_object('enabled',$1::boolean,'hook',$2::boolean,'count',(select count(*) from submissions),
+	err := w.db.QueryRowContext(r.Context(), `select json_build_object('alerts',$3::boolean,'enabled',$1::boolean,'hook',$2::boolean,'count',(select count(*) from submissions),
  'last',(select max(received) from submissions),
  'jobs',coalesce((select json_agg(j) from (select id,case when scope like 'bitrix:%' then 'bitrix' else 'amo' end provider,state,page,attempts,due,created,message,(select batch from audits where batch=sync_jobs.batch) batch from sync_jobs order by id desc limit 20) j),'[]'),
- 'errors',coalesce((select json_agg(e) from (select job,message,created from sync_errors order by id desc limit 20)e),'[]'))`, w.adapter != nil, len(w.key) >= 32).Scan(&data)
+ 'errors',coalesce((select json_agg(e) from (select job,message,created from sync_errors order by id desc limit 20)e),'[]'))`, w.adapter != nil, len(w.key) >= 32, w.ready("alerts")).Scan(&data)
 	if err != nil {
 		http.Error(rw, "Ошибка журнала", 503)
 		return
@@ -170,6 +170,7 @@ func (w worker) step() (bool, error) {
 	if e != nil {
 		return false, e
 	}
+	missing := 0
 	var result Page
 	if scope != w.scope {
 		e = syncError{"Конфигурация изменена", 0, true}
@@ -196,14 +197,15 @@ func (w worker) step() (bool, error) {
 			return true, tx.Commit()
 		}
 		var item audit
-		item, e = w.snapshot(ctx, tx, id)
+		item, e = w.snapshot(ctx, tx, id, &missing)
 		if e == nil {
 			if _, e = tx.ExecContext(ctx, "update sync_jobs set state='done',batch=$2,message='' where id=$1", id, item.Batch); e != nil {
 				return false, e
 			}
 		}
 	}
-	if e != nil {
+	failed := e != nil
+	if failed {
 		var cause syncError
 		if !errors.As(e, &cause) {
 			cause = syncError{"Не удалось сохранить отчёт", 0, false}
@@ -226,9 +228,13 @@ func (w worker) step() (bool, error) {
 	if _, e = tx.ExecContext(ctx, "delete from sync_pages where job=$1", id); e != nil {
 		return false, e
 	}
-	return false, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	w.notify(w.provider(), missing, failed)
+	return false, nil
 }
-func (w worker) snapshot(ctx context.Context, tx *sql.Tx, id int64) (audit, error) {
+func (w worker) snapshot(ctx context.Context, tx *sql.Tx, id int64, missing *int) (audit, error) {
 	var mapped bool
 	if err := tx.QueryRowContext(ctx, "select exists(select 1 from sync_pages where job=$1)", id).Scan(&mapped); err != nil {
 		return audit{}, err
@@ -269,6 +275,9 @@ func (w worker) snapshot(ctx context.Context, tx *sql.Tx, id int64) (audit, erro
 	records, opts, e := reconcile(a, b, url.Values{"siteTime": {"time"}, "crmTime": {"time"}, "project": {"amoCRM"}})
 	if e != nil {
 		return audit{}, syncError{"Ошибка сверки заявок", 0, true}
+	}
+	for _, r := range records {
+		*missing += r.Missing
 	}
 	opts.Source = w.provider()
 	if opts.Source == "bitrix" {

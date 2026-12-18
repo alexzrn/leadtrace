@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Explore the public static demo without an account. Select a channel to open its missing leads and inspect the two attribution models on synthetic data.
+- Start prebuilt web and API containers on amd64 or arm64 with Docker Compose.
+- Configure Telegram alerts per project for missing leads, terminal CRM failures and scheduled advertising import errors. Repeated identical alerts are suppressed for 24 hours.
+- Live provider accounts and external message delivery remain unverified.
+
 ## 0.6.0
 
 - Rank channels by missing count or percentage. Search discrepancies by ID or channel, filter by status and inspect both sides of a match. CSV includes every matching page.

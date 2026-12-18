@@ -248,7 +248,9 @@ function Dashboard({ data }: { data: Account }) {
                     null,
                     "",
                     location.pathname +
-                      location.search +
+                      location.search
+                        .replace(/([?&])channel=[^&]*&?/, "$1")
+                        .replace(/[?&]$/, "") +
                       (title === tr("Интеграции", "Integrations")
                         ? "#integrations"
                         : title === tr("Аналитика", "Analytics")

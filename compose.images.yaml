@@ -1,0 +1,5 @@
+services:
+  api:
+    image: ghcr.io/alexzrn/leadtrace-api:${LEADTRACE_VERSION:-v0.7.0}
+  web:
+    image: ghcr.io/alexzrn/leadtrace-web:${LEADTRACE_VERSION:-v0.7.0}

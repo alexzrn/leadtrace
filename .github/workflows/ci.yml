@@ -35,6 +35,12 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           node check-demo.cjs
+          node build-demo.mjs
+          python3 -m http.server 3197 --bind 127.0.0.1 --directory ../dist/pages &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 6 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:3197/ >/dev/null
+          node check-site.cjs
       - run: docker compose down -v
       - run: bash scripts/test_recovery.sh
       - if: always()

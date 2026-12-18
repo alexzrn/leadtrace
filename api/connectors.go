@@ -25,6 +25,8 @@ type connector struct {
 
 func (keys credentials) ready(name string) bool {
 	switch name {
+	case "alerts":
+		return botPattern.MatchString(keys.get("ALERT_BOT_TOKEN")) && chatPattern.MatchString(keys.get("ALERT_CHAT_ID"))
 	case "direct":
 		return keys.directReady()
 	case "metrika":

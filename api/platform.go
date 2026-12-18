@@ -34,7 +34,8 @@ func (k credentials) get(name string) string {
 }
 
 var vaultFields = map[string][]string{
-	"amo": {"AMO_SUBDOMAIN", "AMO_TOKEN", "AMO_FIELD_ID"}, "bitrix": {"BITRIX_WEBHOOK", "BITRIX_FIELD"},
+	"alerts": {"ALERT_BOT_TOKEN", "ALERT_CHAT_ID"},
+	"amo":    {"AMO_SUBDOMAIN", "AMO_TOKEN", "AMO_FIELD_ID"}, "bitrix": {"BITRIX_WEBHOOK", "BITRIX_FIELD"},
 	"direct": {"DIRECT_TOKEN", "DIRECT_LOGIN"}, "metrika": {"METRIKA_COUNTER", "METRIKA_TOKEN"},
 	"vk": {"VK_CAMPAIGN_IDS", "VK_ADS_TOKEN"}, "tilda": {"TILDA_KEY"}, "telegram": {"TELEGRAM_KEY"}, "rest": {"REST_KEY"}, "sdk": {"WEBHOOK_KEY"},
 }

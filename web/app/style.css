@@ -1488,7 +1488,7 @@ summary:focus-visible {
 .connections > .credentials {
   order: 5;
 }
-.connections > .credentials summary:before {
+.connections > .credentials[data-name="sdk"] summary:before {
   content: "SDK";
 }
 @media (max-width: 1060px) {

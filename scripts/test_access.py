@@ -58,6 +58,12 @@ reader.call("report")
 reader.call("report?demo=1", {}, status=403)
 reader.act("switch", status=403, project=first)
 reader.act("invite", status=403)
+alert = {"ALERT_BOT_TOKEN": "123456:" + secrets.token_hex(18), "ALERT_CHAT_ID": "-123"}
+reader.act("keys", status=403, name="alerts", keys=alert)
+owner.act("keys", name="alerts", keys=alert)
+assert owner.call("sync")["alerts"]
+owner.act("clear", name="alerts")
+assert not owner.call("sync")["alerts"]
 key = secrets.token_hex(32)
 owner.act("keys", name="sdk", keys={"WEBHOOK_KEY": key})
 lead = dict(id="site-1", channel="Demo", created_at="2025-02-14T10:00:00Z")

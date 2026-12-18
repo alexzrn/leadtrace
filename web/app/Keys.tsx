@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { account, project, tr } from "./session";
 const fields: Record<string, string[]> = {
+  alerts: ["ALERT_BOT_TOKEN", "ALERT_CHAT_ID"],
   amo: ["AMO_SUBDOMAIN", "AMO_FIELD_ID", "AMO_TOKEN"],
   bitrix: ["BITRIX_FIELD", "BITRIX_WEBHOOK"],
   rest: ["REST_KEY"],
@@ -45,13 +46,29 @@ export default function Keys({
     }
   }
   return (
-    <details className="credentials" open={!ready}>
+    <details
+      className="credentials"
+      data-name={name}
+      open={!ready && name !== "alerts"}
+    >
       <summary>
         <LockKeyhole />
-        {ready
-          ? tr("Заменить ключи", "Replace credentials")
-          : tr("Подключение", "Credentials")}
+        {name === "alerts"
+          ? ready
+            ? tr("Уведомления Telegram · включены", "Telegram alerts · on")
+            : tr("Уведомления Telegram · выключены", "Telegram alerts · off")
+          : ready
+            ? tr("Заменить ключи", "Replace credentials")
+            : tr("Подключение", "Credentials")}
       </summary>
+      {name === "alerts" && (
+        <p>
+          {tr(
+            "Бот отправляет число заявок без сделки и сообщает о сбоях синхронизации. Укажите токен бота и числовой ID чата. Сохранение включает отправку.",
+            "Send missing counts and sync failures. Enter the bot token and numeric chat ID. Saving enables delivery.",
+          )}
+        </p>
+      )}
       {name === "sdk" && (
         <code>
           /api/events?project={project}

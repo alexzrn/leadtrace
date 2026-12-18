@@ -47,3 +47,7 @@ INSERT INTO connectors(name,enabled,minutes,id_field,channel_field) VALUES
 CREATE TABLE IF NOT EXISTS vk_spend (LIKE spend INCLUDING ALL);
 CREATE UNIQUE INDEX IF NOT EXISTS sync_active_scope ON sync_jobs(scope) WHERE state IN ('queued','running','retry');
 DROP INDEX IF EXISTS sync_active;
+
+CREATE TABLE IF NOT EXISTS alert_state (
+ provider text PRIMARY KEY, fingerprint text NOT NULL, sent timestamptz NOT NULL
+);

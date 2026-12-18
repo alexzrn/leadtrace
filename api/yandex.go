@@ -197,5 +197,6 @@ func (s server) runDue() {
 			message = e.Error()
 		}
 		s.db.Exec("update connectors set last_run=now(),result=$2 where name=$1", name, message)
+		s.notify(name, 0, e != nil)
 	}
 }

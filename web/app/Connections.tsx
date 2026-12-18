@@ -1,10 +1,12 @@
 import { tr, locale } from "./session";
 import { api } from "./session";
 import { useEffect, useState } from "react";
+import Keys from "./Keys";
 import Catalog from "./Catalog";
 type Status = {
   enabled: boolean;
   hook: boolean;
+  alerts: boolean;
   count: number;
   last: string;
   jobs: {
@@ -57,6 +59,7 @@ export default function Connections({ open }: { open: (s: string) => void }) {
   return (
     <div className="connections">
       {error && <p role="alert">{error}</p>}
+      <Keys name="alerts" ready={info.alerts} refresh={refresh} />
       <Catalog
         total={info.count}
         hook={info.hook}

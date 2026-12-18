@@ -1,5 +1,7 @@
 # LeadTrace
 
+[Live demo](https://alexzrn.github.io/leadtrace/demo.html) · [Explore missing leads](https://alexzrn.github.io/leadtrace/demo.html#issues) · [Project site](https://alexzrn.github.io/leadtrace/)
+
 Local, open-source reconciliation of website leads against CRM exports or deals from amoCRM and Bitrix24. Inspect unmatched IDs by channel and download exceptions. Russian and English interface, isolated projects, read-only invitations and sample data.
 
 [Changes](CHANGELOG.md) · [Account and backup recovery](docs/RECOVERY.md) · [Security policy](SECURITY.md)
@@ -8,7 +10,13 @@ Local, open-source reconciliation of website leads against CRM exports or deals 
 
 ## Run locally
 
-Docker Desktop or Docker Engine with Compose v2.
+Docker Desktop or Docker Engine with Compose v2. From the release checkout, start the prebuilt Linux images for amd64 or arm64.
+
+```sh
+bash scripts/start.sh
+```
+
+For a development build from local sources run the following.
 
 ```sh
 docker compose up -d --build
